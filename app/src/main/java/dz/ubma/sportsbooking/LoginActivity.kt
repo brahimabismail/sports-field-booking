@@ -1,135 +1,6 @@
-//package dz.ubma.sportsbooking
-//
-//import android.os.Bundle
-//import android.util.Patterns
-//import android.widget.Button
-//import android.widget.EditText
-//import android.widget.TextView
-//import android.widget.Toast
-//import androidx.appcompat.app.AppCompatActivity
-//import android.content.Intent
-//
-//
-//class LoginActivity : AppCompatActivity() {
-//
-//    private lateinit var etEmail: EditText
-//    private lateinit var etPassword: EditText
-//
-//    override fun onCreate(savedInstanceState: Bundle?) {
-//        super.onCreate(savedInstanceState)
-//
-//        setContentView(R.layout.activity_login)
-//
-//        etEmail = findViewById(R.id.etEmail)
-//        etPassword = findViewById(R.id.etPassword)
-//
-//        val btnLogin = findViewById<Button>(R.id.btnLogin)
-//        val tvRegister = findViewById<TextView>(R.id.tvRegister)
-//
-//        btnLogin.setOnClickListener {
-//            attemptLogin()
-//        }
-//
-//        tvRegister.setOnClickListener {
-//            startActivity(
-//                Intent(this, RegisterActivity::class.java)
-//            )
-//        }
-//    }
-//
-//
-//    private fun attemptLogin() {
-//        val email = etEmail.text.toString().trim()
-//        val password = etPassword.text.toString()
-//
-//        if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-//            etEmail.error = "Invalid email address"
-//            return
-//        }
-//
-//        if (password.length < 6) {
-//            etPassword.error = "Password must contain at least 6 characters"
-//            return
-//        }
-//
-//        val intent = Intent(this, HomeActivity::class.java)
-//        startActivity(intent)
-//        finish()
-//    }
-// }
-//
-
-
-
-
-
-
-
-//package dz.ubma.sportsbooking
-//
-//import android.os.Bundle
-//import android.util.Patterns
-//import android.widget.Button
-//import android.widget.EditText
-//import android.widget.TextView
-//import android.widget.Toast
-//import androidx.appcompat.app.AppCompatActivity
-//import android.content.Intent
-//
-//
-//class LoginActivity : AppCompatActivity() {
-//
-//    private lateinit var etEmail: EditText
-//    private lateinit var etPassword: EditText
-//
-//    override fun onCreate(savedInstanceState: Bundle?) {
-//        super.onCreate(savedInstanceState)
-//
-//        setContentView(R.layout.activity_login)
-//
-//        etEmail = findViewById(R.id.etEmail)
-//        etPassword = findViewById(R.id.etPassword)
-//
-//        // Show/hide password icon (hidden by default)
-//        etPassword.setupPasswordToggle()
-//
-//        val btnLogin = findViewById<Button>(R.id.btnLogin)
-//        val tvRegister = findViewById<TextView>(R.id.tvRegister)
-//
-//        btnLogin.setOnClickListener {
-//            attemptLogin()
-//        }
-//
-//        tvRegister.setOnClickListener {
-//            startActivity(
-//                Intent(this, RegisterActivity::class.java)
-//            )
-//        }
-//    }
-//
-//
-//    private fun attemptLogin() {
-//        val email = etEmail.text.toString().trim()
-//        val password = etPassword.text.toString()
-//
-//        if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-//            etEmail.error = "Invalid email address"
-//            return
-//        }
-//
-//        if (password.length < 6) {
-//            etPassword.error = "Password must contain at least 6 characters"
-//            return
-//        }
-//
-//        val intent = Intent(this, HomeActivity::class.java)
-//        startActivity(intent)
-//        finish()
-//    }
-//}
-
 package dz.ubma.sportsbooking
 
+import android.content.Intent
 import android.os.Bundle
 import android.util.Patterns
 import android.widget.Button
@@ -137,28 +8,43 @@ import android.widget.EditText
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import android.content.Intent
-
+import com.google.firebase.FirebaseNetworkException
+import com.google.firebase.FirebaseTooManyRequestsException
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
+import com.google.firebase.auth.FirebaseAuthInvalidUserException
 
 class LoginActivity : AppCompatActivity() {
 
+    private lateinit var auth: FirebaseAuth
     private lateinit var etEmail: EditText
     private lateinit var etPassword: EditText
+    private lateinit var btnLogin: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        auth = FirebaseAuth.getInstance()
+
+        // NEW: if the user is already signed in, skip the login screen
+        if (auth.currentUser != null) {
+            startActivity(Intent(this, HomeActivity::class.java))
+            finish()
+            return
+        }
 
         setContentView(R.layout.activity_login)
 
         etEmail = findViewById(R.id.etEmail)
         etPassword = findViewById(R.id.etPassword)
 
-        // Show/hide password icon (hidden by default)
+        // Show / Hide Password
         etPassword.setupPasswordToggle()
 
-        val btnLogin = findViewById<Button>(R.id.btnLogin)
+        btnLogin = findViewById(R.id.btnLogin)
         val tvRegister = findViewById<TextView>(R.id.tvRegister)
-        val tvForgotPassword = findViewById<TextView>(R.id.tvForgotPassword)
+        val tvForgotPassword =
+            findViewById<TextView>(R.id.tvForgotPassword)
 
         btnLogin.setOnClickListener {
             attemptLogin()
@@ -170,31 +56,88 @@ class LoginActivity : AppCompatActivity() {
             )
         }
 
-        // NEW: open the Forgot Password screen (and pass the typed email)
         tvForgotPassword.setOnClickListener {
-            val intent = Intent(this, ForgotPasswordActivity::class.java)
-            intent.putExtra("email", etEmail.text.toString().trim())
+            val intent = Intent(
+                this,
+                ForgotPasswordActivity::class.java
+            )
+
+            intent.putExtra(
+                "email",
+                etEmail.text.toString().trim()
+            )
+
             startActivity(intent)
         }
     }
 
-
     private fun attemptLogin() {
+
         val email = etEmail.text.toString().trim()
         val password = etPassword.text.toString()
 
+        // Validate email
         if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
             etEmail.error = "Invalid email address"
             return
         }
 
-        if (password.length < 6) {
-            etPassword.error = "Password must contain at least 6 characters"
+        // Validate password
+        if (password.isEmpty()) {
+            etPassword.error = "Enter your password"
             return
         }
 
-        val intent = Intent(this, HomeActivity::class.java)
-        startActivity(intent)
-        finish()
+        // Loading state
+        btnLogin.isEnabled = false
+        btnLogin.text = "Logging in..."
+
+        // Firebase Authentication
+        auth.signInWithEmailAndPassword(email, password)
+            .addOnCompleteListener(this) { task ->
+
+                btnLogin.isEnabled = true
+                btnLogin.text = "LOGIN"
+
+                if (task.isSuccessful) {
+
+                    Toast.makeText(
+                        this,
+                        "Login successful!",
+                        Toast.LENGTH_SHORT
+                    ).show()
+
+                    startActivity(
+                        Intent(this, HomeActivity::class.java)
+                    )
+
+                    finish()
+
+                } else {
+
+                    // NEW: friendly, readable error messages
+                    val errorMessage = when (val e = task.exception) {
+                        is FirebaseAuthInvalidUserException,
+                        is FirebaseAuthInvalidCredentialsException ->
+                            "Incorrect email or password."
+
+                        is FirebaseNetworkException ->
+                            "No internet connection. Please check your network."
+
+                        is FirebaseTooManyRequestsException ->
+                            "Too many attempts. Please try again later."
+
+                        else ->
+                            e?.localizedMessage
+                                ?: "Login failed. Please try again."
+                    }
+
+                    Toast.makeText(
+                        this,
+                        errorMessage,
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
     }
 }

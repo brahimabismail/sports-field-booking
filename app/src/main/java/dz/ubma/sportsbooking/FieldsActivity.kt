@@ -1,128 +1,196 @@
 package dz.ubma.sportsbooking
 
-import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.Color
 import android.os.Bundle
-import android.view.inputmethod.EditorInfo
+import android.text.Editable
+import android.text.TextWatcher
+import android.util.Log
+import android.view.View
 import android.widget.Button
 import android.widget.EditText
+import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
+import android.content.Intent
 
 class FieldsActivity : AppCompatActivity() {
+
+    private val TAG = "FIELDS_FLOW"
+
+    // true = adds the 3 sample fields the first time (only if the "fields"
+    // collection is empty). Set it back to false afterwards.
+    private val seedSampleData = false
+
+    private lateinit var db: FirebaseFirestore
+    private lateinit var adapter: FieldAdapter
+
+    private lateinit var rvFields: RecyclerView
+    private lateinit var progressBar: ProgressBar
+    private lateinit var tvEmpty: TextView
+    private lateinit var tvFieldsCount: TextView
+    private lateinit var etFieldSearch: EditText
+
+    // category (0 = all, 5, 7, 11) -> its filter button
+    private lateinit var filterButtons: Map<Long, Button>
+
+    private var listener: ListenerRegistration? = null
+
+    // Data and current filters
+    private var allFields: List<Field> = emptyList()
+    private var selectedCategory = 0L
+    private var searchQuery = ""
+    private var hasLoaded = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_fields)
 
-        // Search
-        val etFieldSearch = findViewById<EditText>(R.id.etFieldSearch)
+        db = FirebaseFirestore.getInstance()
 
-        // Filters
-        val btnFilterAll = findViewById<Button>(R.id.btnFilterAll)
-        val btnFilterFive = findViewById<Button>(R.id.btnFilterFive)
-        val btnFilterSeven = findViewById<Button>(R.id.btnFilterSeven)
-
-        // Details buttons
-        val btnDetailsGreen = findViewById<Button>(R.id.btnDetailsGreen)
-        val btnDetailsChampions =
-            findViewById<Button>(R.id.btnDetailsChampions)
-        val btnDetailsElite = findViewById<Button>(R.id.btnDetailsElite)
-
-        // Back button
-        val btnBack = findViewById<TextView>(R.id.btnBack)
-
-        // Search action
-        etFieldSearch.setOnEditorActionListener { _, actionId, _ ->
-
-            if (actionId == EditorInfo.IME_ACTION_SEARCH ||
-                actionId == EditorInfo.IME_ACTION_DONE
-            ) {
-                val search = etFieldSearch.text.toString().trim()
-
-                if (search.isEmpty()) {
-                    showMessage("Enter a field name")
-                } else {
-                    showMessage("Searching for: $search")
-                }
-
-                true
-            } else {
-                false
-            }
-        }
-
-        // Filters
-        btnFilterAll.setOnClickListener {
-            showMessage("All fields selected")
-        }
-
-        btnFilterFive.setOnClickListener {
-            showMessage("5 vs 5 fields selected")
-        }
-
-        btnFilterSeven.setOnClickListener {
-            showMessage("7 vs 7 fields selected")
-        }
-
-        // Open field details
-        btnDetailsGreen.setOnClickListener {
-            openFieldDetails(
-                "Green Stadium",
-                "City Center",
-                "5 vs 5",
-                "3000 DA",
-                "A modern football field with quality artificial grass."
-            )
-        }
-
-        btnDetailsChampions.setOnClickListener {
-            openFieldDetails(
-                "Champions Field",
-                "New District",
-                "7 vs 7",
-                "4000 DA",
-                "A spacious football field suitable for competitive matches."
-            )
-        }
-
-        btnDetailsElite.setOnClickListener {
-            openFieldDetails(
-                "Elite Football Arena",
-                "North District",
-                "11 vs 11",
-                "6000 DA",
-                "A large football stadium with professional facilities."
-            )
-        }
+        rvFields = findViewById(R.id.rvFields)
+        progressBar = findViewById(R.id.progressBar)
+        tvEmpty = findViewById(R.id.tvEmpty)
+        tvFieldsCount = findViewById(R.id.tvFieldsCount)
+        etFieldSearch = findViewById(R.id.etFieldSearch)
 
         // Back
-        btnBack.setOnClickListener {
-            finish()
+        findViewById<TextView>(R.id.btnBack).setOnClickListener { finish() }
+
+        // List
+
+        adapter = FieldAdapter { field ->
+
+            val intent = Intent(this, FieldDetailsActivity::class.java)
+
+            intent.putExtra("field_name", field.name)
+            intent.putExtra("field_location", field.location)
+            intent.putExtra("field_capacity", field.capacity)
+            intent.putExtra("field_price", field.price)
+            intent.putExtra("field_description", field.description)
+
+            startActivity(intent)
+        }
+
+        rvFields.layoutManager = LinearLayoutManager(this)
+        rvFields.adapter = adapter
+
+        // Filter buttons
+        filterButtons = mapOf(
+            0L to findViewById<Button>(R.id.btnFilterAll),
+            5L to findViewById<Button>(R.id.btnFilterFive),
+            7L to findViewById<Button>(R.id.btnFilterSeven),
+            11L to findViewById<Button>(R.id.btnFilterEleven)
+        )
+        filterButtons.forEach { (category, button) ->
+            button.setOnClickListener {
+                selectedCategory = category
+                updateFilterButtons()
+                applyFilters()
+            }
+        }
+        updateFilterButtons()
+
+        // Search (by field name or location, while typing)
+        etFieldSearch.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, st: Int, c: Int, a: Int) {}
+            override fun onTextChanged(s: CharSequence?, st: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                searchQuery = s?.toString()?.trim().orEmpty()
+                applyFilters()
+            }
+        })
+
+        if (seedSampleData) {
+            SampleData.seedFieldsIfEmpty(db)
         }
     }
 
-    // Send field information to FieldDetailsActivity
-    private fun openFieldDetails(
-        name: String,
-        location: String,
-        type: String,
-        price: String,
-        description: String
-    ) {
-
-        val intent = Intent(this, FieldDetailsActivity::class.java)
-
-        intent.putExtra("field_name", name)
-        intent.putExtra("field_location", location)
-        intent.putExtra("field_type", type)
-        intent.putExtra("field_price", price)
-        intent.putExtra("field_description", description)
-
-        startActivity(intent)
+    // Listen to Firestore while the screen is visible:
+    // any change in the database appears automatically in the list.
+    override fun onStart() {
+        super.onStart()
+        startListening()
     }
 
-    private fun showMessage(message: String) {
-        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+    override fun onStop() {
+        super.onStop()
+        listener?.remove()
+        listener = null
+    }
+
+    private fun startListening() {
+        progressBar.visibility = View.VISIBLE
+        tvEmpty.visibility = View.GONE
+
+        listener = db.collection("fields")
+            .orderBy("name")
+            .addSnapshotListener { snapshot, error ->
+
+                progressBar.visibility = View.GONE
+
+                if (error != null) {
+                    Log.e(TAG, "Loading fields failed", error)
+                    allFields = emptyList()
+                    adapter.submitList(emptyList())
+                    tvFieldsCount.text = "0 Fields"
+                    tvEmpty.text = "Could not load fields.\n${error.localizedMessage}"
+                    tvEmpty.visibility = View.VISIBLE
+                    return@addSnapshotListener
+                }
+
+                allFields = snapshot?.toObjects(Field::class.java) ?: emptyList()
+                hasLoaded = true
+                Log.d(TAG, "Loaded ${allFields.size} fields")
+
+                applyFilters()
+            }
+    }
+
+    // Applies the selected category and the search text to the loaded fields
+    private fun applyFilters() {
+        val q = searchQuery.lowercase()
+
+        val filtered = allFields.filter { field ->
+            val matchesCategory = selectedCategory == 0L || field.capacity == selectedCategory
+            val matchesSearch = q.isEmpty() ||
+                    field.name.lowercase().contains(q) ||
+                    field.location.lowercase().contains(q)
+            matchesCategory && matchesSearch
+        }
+
+        adapter.submitList(filtered)
+        tvFieldsCount.text = if (filtered.size == 1) "1 Field" else "${filtered.size} Fields"
+
+        if (!hasLoaded) return
+
+        if (filtered.isEmpty()) {
+            tvEmpty.text = if (allFields.isEmpty()) {
+                "No fields available yet."
+            } else {
+                "No fields match your search."
+            }
+            tvEmpty.visibility = View.VISIBLE
+        } else {
+            tvEmpty.visibility = View.GONE
+        }
+    }
+
+    // Selected filter = green button, the others = white button
+    private fun updateFilterButtons() {
+        filterButtons.forEach { (category, button) ->
+            val selected = category == selectedCategory
+            button.backgroundTintList = ColorStateList.valueOf(
+                Color.parseColor(if (selected) "#176B45" else "#FFFFFF")
+            )
+            button.setTextColor(
+                Color.parseColor(if (selected) "#FFFFFF" else "#176B45")
+            )
+        }
     }
 }

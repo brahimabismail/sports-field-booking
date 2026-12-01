@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="#FFFFFF"
+    android:layout_marginTop="12dp"
+    android:elevation="3dp"
+    android:padding="15dp">
+
+    <!-- Field photo (green block while loading or if there is no photo) -->
+    <ImageView
+        android:id="@+id/ivField"
+        android:layout_width="match_parent"
+        android:layout_height="115dp"
+        android:scaleType="centerCrop"
+        android:background="#176B45"
+        android:contentDescription="Field photo"/>
+
+    <TextView
+        android:id="@+id/tvFieldName"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textColor="#104B32"
+        android:textSize="19sp"
+        android:textStyle="bold"
+        android:layout_marginTop="12dp"/>
+
+    <TextView
+        android:id="@+id/tvFieldLocation"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textColor="#777777"
+        android:textSize="14sp"
+        android:layout_marginTop="6dp"/>
+
+    <TextView
+        android:id="@+id/tvFieldType"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textColor="#176B45"
+        android:textSize="14sp"
+        android:layout_marginTop="8dp"/>
+
+    <TextView
+        android:id="@+id/tvFieldPrice"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:textColor="#104B32"
+        android:textSize="17sp"
+        android:textStyle="bold"
+        android:layout_marginTop="8dp"/>
+
+    <Button
+        android:id="@+id/btnDetails"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="12dp"
+        android:text="View Details"
+        android:textColor="#FFFFFF"
+        android:backgroundTint="#176B45"/>
+</LinearLayout>

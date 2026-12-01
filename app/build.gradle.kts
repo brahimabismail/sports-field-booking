@@ -53,6 +53,7 @@ dependencies {
     androidTestImplementation(libs.androidx.junit)
     // Firebase BoM
     implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
+    implementation("com.github.bumptech.glide:glide:4.16.0")
 
 // Firebase Authentication
     implementation("com.google.firebase:firebase-auth")

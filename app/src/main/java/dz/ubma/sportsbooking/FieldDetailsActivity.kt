@@ -1,6 +1,6 @@
+
 package dz.ubma.sportsbooking
 
-import android.content.Intent
 import android.os.Bundle
 import android.widget.Button
 import android.widget.TextView
@@ -25,16 +25,16 @@ class FieldDetailsActivity : AppCompatActivity() {
         // Receive field information
         val name = intent.getStringExtra("field_name") ?: "Football Field"
         val location = intent.getStringExtra("field_location") ?: "Unknown location"
-        val type = intent.getStringExtra("field_type") ?: "5 vs 5"
-        val price = intent.getStringExtra("field_price") ?: "3000 DA"
+        val capacity = intent.getLongExtra("field_capacity", 5L)
+        val price = intent.getLongExtra("field_price", 3000L)
         val description = intent.getStringExtra("field_description")
             ?: "A modern football field with excellent facilities."
 
         // Display field information
         tvFieldName.text = name
-        tvFieldLocation.text = location
-        tvFieldType.text = "Players: $type"
-        tvFieldPrice.text = price
+        tvFieldLocation.text = "📍 $location"
+        tvFieldType.text = "Players: $capacity vs $capacity"
+        tvFieldPrice.text = "$price DA"
         tvFieldDescription.text = description
 
         btnBack.setOnClickListener {
@@ -42,7 +42,7 @@ class FieldDetailsActivity : AppCompatActivity() {
         }
 
         btnBookNow.setOnClickListener {
-            // Booking screen will be connected in the next step
+            // Booking screen will be connected later
         }
     }
 }
