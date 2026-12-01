@@ -1,4 +1,3 @@
-
 package dz.ubma.sportsbooking
 
 import com.google.firebase.firestore.DocumentId

@@ -2,78 +2,71 @@ package dz.ubma.sportsbooking
 
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
+import android.view.View
 import android.widget.Button
 import android.widget.EditText
+import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.OnBackPressedCallback
+import androidx.core.view.GravityCompat
+import androidx.drawerlayout.widget.DrawerLayout
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
 
-class HomeActivity : AppCompatActivity() {
+class HomeActivity : ProtectedActivity() {
 
-    private lateinit var auth: FirebaseAuth
+    private val TAG = "HOME_FLOW"
 
-    // Session guard: if the user becomes signed out for any reason
-    // (logout, account deleted/disabled, expired session), leave Home.
-    private val authListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
-        if (firebaseAuth.currentUser == null) {
-            goToLogin()
-        }
-    }
+    // How many fields are shown on Home (the rest is under "See All")
+    private val homeFieldsLimit = 3L
+
+    private lateinit var db: FirebaseFirestore
+    private lateinit var adapter: HomeFieldAdapter
+    private lateinit var tvHomeFieldsEmpty: TextView
+    private lateinit var drawerLayout: DrawerLayout
+
+    private var fieldsListener: ListenerRegistration? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        auth = FirebaseAuth.getInstance()
+        // Authentication guard: nobody signed in -> Login (back stack cleared)
+        if (!requireAuthenticated()) return
 
-        // Nobody signed in? Never show Home.
-        if (auth.currentUser == null) {
-            goToLogin()
-            return
-        }
+        db = FirebaseFirestore.getInstance()
 
         setContentView(R.layout.activity_home)
 
-        // Search
+        drawerLayout = findViewById(R.id.drawerLayout)
+
         val etSearchField = findViewById<EditText>(R.id.etSearchField)
+        val btnBrowseFields = findViewById<Button>(R.id.btnBrowseFields)
+        val tvSeeAll = findViewById<TextView>(R.id.tvSeeAll)
+        val rvHomeFields = findViewById<RecyclerView>(R.id.rvHomeFields)
+        tvHomeFieldsEmpty = findViewById(R.id.tvHomeFieldsEmpty)
 
-        // Categories
-        val btnFivePlayers = findViewById<Button>(R.id.btnFivePlayers)
-        val btnSevenPlayers = findViewById<Button>(R.id.btnSevenPlayers)
-        val btnElevenPlayers = findViewById<Button>(R.id.btnElevenPlayers)
-
-        // Booking buttons
-        val btnBookField1 = findViewById<Button>(R.id.btnBookField1)
-        val btnBookField2 = findViewById<Button>(R.id.btnBookField2)
-
-        // Logout button
-        val btnLogout = findViewById<Button>(R.id.btnLogout)
-
-        // Open Fields List
-        fun openFields() {
-            val intent = Intent(this, FieldsActivity::class.java)
-            startActivity(intent)
-        }
-
-        // Categories
-        btnFivePlayers.setOnClickListener {
+        // Fields list
+        adapter = HomeFieldAdapter {
+            // Next phase: open the details / booking screen of this field
             openFields()
         }
+        rvHomeFields.layoutManager = LinearLayoutManager(this)
+        rvHomeFields.adapter = adapter
 
-        btnSevenPlayers.setOnClickListener {
-            openFields()
-        }
+        // Open the full list
+        btnBrowseFields.setOnClickListener { openFields() }
+        tvSeeAll.setOnClickListener { openFields() }
 
-        btnElevenPlayers.setOnClickListener {
-            openFields()
-        }
-
-        // Search
+        // Search: opens the fields list with the typed text
         etSearchField.setOnEditorActionListener { _, _, _ ->
             val search = etSearchField.text.toString().trim()
 
             if (search.isNotEmpty()) {
-                openFields()
+                openFields(search)
             } else {
                 showMessage("Enter a field name")
             }
@@ -81,59 +74,117 @@ class HomeActivity : AppCompatActivity() {
             true
         }
 
-        // Booking buttons
-        btnBookField1.setOnClickListener {
-            openFields()
+        setupDrawer()
+
+        // Header notifications button (screen not built yet)
+        findViewById<View>(R.id.btnNotifications).setOnClickListener { comingSoon("Notifications") }
+
+        // Bottom navigation (Home is the current screen) - unchanged behavior
+        findViewById<View>(R.id.navBookings).setOnClickListener { comingSoon("Bookings") }
+        findViewById<View>(R.id.navProfile).setOnClickListener { comingSoon("Profile") }
+        findViewById<View>(R.id.navSettings).setOnClickListener { comingSoon("Settings") }
+
+        // Back button: close the drawer first, otherwise normal behavior
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (drawerLayout.isDrawerOpen(GravityCompat.START)) {
+                    drawerLayout.closeDrawer(GravityCompat.START)
+                } else {
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                }
+            }
+        })
+    }
+
+    // Navigation drawer: menu icon opens it, Logout is its last item
+    private fun setupDrawer() {
+        findViewById<View>(R.id.btnMenu).setOnClickListener {
+            drawerLayout.openDrawer(GravityCompat.START)
         }
 
-        btnBookField2.setOnClickListener {
-            openFields()
-        }
+        findViewById<TextView>(R.id.tvDrawerEmail).text =
+            FirebaseAuth.getInstance().currentUser?.email ?: ""
 
-        // Logout
-        btnLogout.setOnClickListener {
-            confirmLogout()
+        drawerItem(R.id.drawerHome) { /* already on Home: just close the drawer */ }
+        drawerItem(R.id.drawerFields) { openFields() }
+        drawerItem(R.id.drawerBookings) { comingSoon("Bookings") }
+        drawerItem(R.id.drawerProfile) { comingSoon("Profile") }
+        drawerItem(R.id.drawerSettings) { comingSoon("Settings") }
+
+        // Logout: reuses the single logout flow of ProtectedActivity
+        drawerItem(R.id.drawerLogout) { confirmLogout() }
+    }
+
+    private fun drawerItem(viewId: Int, action: () -> Unit) {
+        findViewById<View>(viewId).setOnClickListener {
+            drawerLayout.closeDrawer(GravityCompat.START)
+            action()
         }
     }
 
     override fun onStart() {
         super.onStart()
-        auth.addAuthStateListener(authListener)
+        if (::adapter.isInitialized) {
+            startListeningFields()
+        }
     }
 
     override fun onStop() {
+        stopListeningFields()
         super.onStop()
-        auth.removeAuthStateListener(authListener)
     }
 
-    private fun confirmLogout() {
-        AlertDialog.Builder(this)
-            .setTitle("Logout")
-            .setMessage("Are you sure you want to log out?")
-            .setPositiveButton("Logout") { _, _ -> logout() }
-            .setNegativeButton("Cancel", null)
-            .show()
+    // Called by ProtectedActivity right before signing out
+    override fun onBeforeLogout() {
+        stopListeningFields()
     }
 
-    private fun logout() {
-        // Stop listening first, so the redirect below runs only once
-        auth.removeAuthStateListener(authListener)
+    // Loads the first fields from Firestore, and updates them automatically
+    private fun startListeningFields() {
+        tvHomeFieldsEmpty.text = "Loading fields..."
+        tvHomeFieldsEmpty.visibility = View.VISIBLE
 
-        // 1) Sign out from Firebase
-        auth.signOut()
+        fieldsListener = db.collection("fields")
+            .orderBy("name")
+            .limit(homeFieldsLimit)
+            .addSnapshotListener { snapshot, error ->
 
-        // 2) Go back to Login
-        goToLogin()
+                if (error != null) {
+                    Log.e(TAG, "Loading fields failed", error)
+                    adapter.submitList(emptyList())
+                    tvHomeFieldsEmpty.text = "Could not load fields."
+                    tvHomeFieldsEmpty.visibility = View.VISIBLE
+                    return@addSnapshotListener
+                }
+
+                val fields = snapshot?.toObjects(Field::class.java) ?: emptyList()
+                adapter.submitList(fields)
+
+                if (fields.isEmpty()) {
+                    tvHomeFieldsEmpty.text = "No fields available yet."
+                    tvHomeFieldsEmpty.visibility = View.VISIBLE
+                } else {
+                    tvHomeFieldsEmpty.visibility = View.GONE
+                }
+            }
     }
 
-    private fun goToLogin() {
-        val intent = Intent(this, LoginActivity::class.java).apply {
-            // 3) Clear the whole back stack: pressing Back on the Login screen
-            //    exits the app and can never return to Home.
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+    private fun stopListeningFields() {
+        fieldsListener?.remove()
+        fieldsListener = null
+    }
+
+    private fun openFields(search: String? = null) {
+        val intent = Intent(this, FieldsActivity::class.java)
+        if (search != null) {
+            intent.putExtra("search", search)
         }
         startActivity(intent)
-        finish()
+    }
+
+    private fun comingSoon(feature: String) {
+        showMessage("$feature is coming soon")
     }
 
     private fun showMessage(message: String) {

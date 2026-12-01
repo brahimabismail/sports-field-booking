@@ -12,20 +12,18 @@ import android.widget.EditText
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import android.content.Intent
-
-class FieldsActivity : AppCompatActivity() {
+class FieldsActivity : ProtectedActivity() {
 
     private val TAG = "FIELDS_FLOW"
 
     // true = adds the 3 sample fields the first time (only if the "fields"
     // collection is empty). Set it back to false afterwards.
-    private val seedSampleData = false
+    private val seedSampleData = true
 
     private lateinit var db: FirebaseFirestore
     private lateinit var adapter: FieldAdapter
@@ -49,6 +47,10 @@ class FieldsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Authentication guard: nobody signed in -> Login (back stack cleared)
+        if (!requireAuthenticated()) return
+
         setContentView(R.layout.activity_fields)
 
         db = FirebaseFirestore.getInstance()
@@ -63,20 +65,19 @@ class FieldsActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.btnBack).setOnClickListener { finish() }
 
         // List
-
         adapter = FieldAdapter { field ->
 
-            val intent = Intent(this, FieldDetailsActivity::class.java)
-
-            intent.putExtra("field_name", field.name)
-            intent.putExtra("field_location", field.location)
-            intent.putExtra("field_capacity", field.capacity)
-            intent.putExtra("field_price", field.price)
-            intent.putExtra("field_description", field.description)
+            val intent = Intent(this, FieldDetailsActivity::class.java).apply {
+                putExtra("field_name", field.name)
+                putExtra("field_location", field.location)
+                putExtra("field_capacity", field.capacity)
+                putExtra("field_price", field.price)
+                putExtra("field_description", field.description)
+                putExtra("field_image", field.imageUrl)
+            }
 
             startActivity(intent)
         }
-
         rvFields.layoutManager = LinearLayoutManager(this)
         rvFields.adapter = adapter
 
@@ -106,6 +107,9 @@ class FieldsActivity : AppCompatActivity() {
             }
         })
 
+        // Opened from the Home search box? Prefill the search text.
+        intent.getStringExtra("search")?.let { etFieldSearch.setText(it) }
+
         if (seedSampleData) {
             SampleData.seedFieldsIfEmpty(db)
         }
@@ -115,13 +119,15 @@ class FieldsActivity : AppCompatActivity() {
     // any change in the database appears automatically in the list.
     override fun onStart() {
         super.onStart()
-        startListening()
+        if (::db.isInitialized) {
+            startListening()
+        }
     }
 
     override fun onStop() {
-        super.onStop()
         listener?.remove()
         listener = null
+        super.onStop()
     }
 
     private fun startListening() {

@@ -1,0 +1,70 @@
+package dz.ubma.sportsbooking
+
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.ImageView
+import android.widget.TextView
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.ListAdapter
+import androidx.recyclerview.widget.RecyclerView
+import com.bumptech.glide.Glide
+
+/** Adapter for the dark "Our Fields" list on the Home screen. */
+class HomeFieldAdapter(
+    private val onFieldClick: (Field) -> Unit
+) : ListAdapter<Field, HomeFieldAdapter.HomeFieldViewHolder>(DIFF) {
+
+    class HomeFieldViewHolder(view: View) : RecyclerView.ViewHolder(view) {
+        val ivField: ImageView = view.findViewById(R.id.ivField)
+        val tvName: TextView = view.findViewById(R.id.tvFieldName)
+        val tvLocation: TextView = view.findViewById(R.id.tvFieldLocation)
+        val tvType: TextView = view.findViewById(R.id.tvFieldType)
+        val tvPrice: TextView = view.findViewById(R.id.tvFieldPrice)
+        val btnBook: Button = view.findViewById(R.id.btnBook)
+    }
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): HomeFieldViewHolder {
+        val view = LayoutInflater.from(parent.context)
+            .inflate(R.layout.item_home_field, parent, false)
+        return HomeFieldViewHolder(view)
+    }
+
+    override fun onBindViewHolder(holder: HomeFieldViewHolder, position: Int) {
+        val field = getItem(position)
+
+        holder.tvName.text = field.name
+        holder.tvLocation.text = "📍 ${field.location}"
+        holder.tvPrice.text = "${field.price} DA / hour"
+
+        holder.tvType.text = if (field.capacity > 0) {
+            "${field.capacity} vs ${field.capacity}"
+        } else {
+            "Football Field"
+        }
+
+        val placeholder = ColorDrawable(Color.parseColor("#101F34"))
+        Glide.with(holder.itemView)
+            .load(field.imageUrl.ifBlank { null })
+            .placeholder(placeholder)
+            .error(placeholder)
+            .centerCrop()
+            .into(holder.ivField)
+
+        holder.btnBook.setOnClickListener { onFieldClick(field) }
+        holder.itemView.setOnClickListener { onFieldClick(field) }
+    }
+
+    companion object {
+        private val DIFF = object : DiffUtil.ItemCallback<Field>() {
+            override fun areItemsTheSame(oldItem: Field, newItem: Field) =
+                oldItem.id == newItem.id
+
+            override fun areContentsTheSame(oldItem: Field, newItem: Field) =
+                oldItem == newItem
+        }
+    }
+}

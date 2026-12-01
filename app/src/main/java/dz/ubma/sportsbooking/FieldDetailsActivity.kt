@@ -1,15 +1,18 @@
-
 package dz.ubma.sportsbooking
 
 import android.os.Bundle
 import android.widget.Button
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
+import android.widget.ImageView
+import com.bumptech.glide.Glide
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 
-class FieldDetailsActivity : AppCompatActivity() {
+class FieldDetailsActivity : ProtectedActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (!requireAuthenticated()) return
         setContentView(R.layout.activity_field_details)
 
         val tvFieldName = findViewById<TextView>(R.id.tvFieldName)
@@ -18,6 +21,8 @@ class FieldDetailsActivity : AppCompatActivity() {
         val tvFieldDescription =
             findViewById<TextView>(R.id.tvFieldDescription)
         val tvFieldPrice = findViewById<TextView>(R.id.tvFieldPrice)
+
+        val ivFieldImage = findViewById<ImageView>(R.id.ivFieldImage)
 
         val btnBack = findViewById<TextView>(R.id.btnBack)
         val btnBookNow = findViewById<Button>(R.id.btnBookNow)
@@ -29,6 +34,16 @@ class FieldDetailsActivity : AppCompatActivity() {
         val price = intent.getLongExtra("field_price", 3000L)
         val description = intent.getStringExtra("field_description")
             ?: "A modern football field with excellent facilities."
+        val imageUrl = intent.getStringExtra("field_image") ?: ""
+
+        val green = ColorDrawable(Color.parseColor("#174C36"))
+
+        Glide.with(this)
+            .load(imageUrl.ifBlank { null })
+            .placeholder(green)
+            .error(green)
+            .centerCrop()
+            .into(ivFieldImage)
 
         // Display field information
         tvFieldName.text = name

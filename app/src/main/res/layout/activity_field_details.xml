@@ -52,6 +52,12 @@
                 android:layout_width="match_parent"
                 android:layout_height="210dp"
                 android:background="#174C36">
+                <ImageView
+                    android:id="@+id/ivFieldImage"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="centerCrop"
+                    android:contentDescription="Football field image" />
 
                 <TextView
                     android:layout_width="wrap_content"
