@@ -4,53 +4,52 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:background="#FFFFFF"
+    android:background="@color/background_card"
     android:layout_marginTop="12dp"
-    android:elevation="3dp"
+    android:elevation="4dp"
     android:padding="15dp">
 
-    <!-- Field photo (green block while loading or if there is no photo) -->
     <ImageView
         android:id="@+id/ivField"
         android:layout_width="match_parent"
-        android:layout_height="115dp"
+        android:layout_height="160dp"
         android:scaleType="centerCrop"
-        android:background="#176B45"
-        android:contentDescription="Field photo"/>
+        android:background="@color/background_elevated"
+        android:contentDescription="Field photo" />
 
     <TextView
         android:id="@+id/tvFieldName"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:textColor="#104B32"
+        android:textColor="@color/text_primary"
         android:textSize="19sp"
         android:textStyle="bold"
-        android:layout_marginTop="12dp"/>
+        android:layout_marginTop="12dp" />
 
     <TextView
         android:id="@+id/tvFieldLocation"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:textColor="#777777"
+        android:textColor="@color/text_secondary"
         android:textSize="14sp"
-        android:layout_marginTop="6dp"/>
+        android:layout_marginTop="6dp" />
 
     <TextView
         android:id="@+id/tvFieldType"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:textColor="#176B45"
+        android:textColor="@color/color_primary"
         android:textSize="14sp"
-        android:layout_marginTop="8dp"/>
+        android:layout_marginTop="8dp" />
 
     <TextView
         android:id="@+id/tvFieldPrice"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:textColor="#104B32"
-        android:textSize="17sp"
+        android:textColor="@color/color_primary"
+        android:textSize="18sp"
         android:textStyle="bold"
-        android:layout_marginTop="8dp"/>
+        android:layout_marginTop="8dp" />
 
     <Button
         android:id="@+id/btnDetails"
@@ -58,6 +57,8 @@
         android:layout_height="48dp"
         android:layout_marginTop="12dp"
         android:text="View Details"
-        android:textColor="#FFFFFF"
-        android:backgroundTint="#176B45"/>
+        android:textColor="@color/background_main"
+        android:textStyle="bold"
+        android:backgroundTint="@color/button_primary" />
+
 </LinearLayout>

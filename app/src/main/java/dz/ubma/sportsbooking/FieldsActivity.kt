@@ -68,6 +68,7 @@ class FieldsActivity : ProtectedActivity() {
         adapter = FieldAdapter { field ->
 
             val intent = Intent(this, FieldDetailsActivity::class.java).apply {
+                putExtra("field_id", field.id)
                 putExtra("field_name", field.name)
                 putExtra("field_location", field.location)
                 putExtra("field_capacity", field.capacity)
@@ -192,10 +193,10 @@ class FieldsActivity : ProtectedActivity() {
         filterButtons.forEach { (category, button) ->
             val selected = category == selectedCategory
             button.backgroundTintList = ColorStateList.valueOf(
-                Color.parseColor(if (selected) "#176B45" else "#FFFFFF")
+                getColor(if (selected) R.color.color_primary else R.color.button_secondary)
             )
             button.setTextColor(
-                Color.parseColor(if (selected) "#FFFFFF" else "#176B45")
+                getColor(if (selected) R.color.background_main else R.color.text_secondary)
             )
         }
     }

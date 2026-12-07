@@ -17,7 +17,7 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#80000000" />
+        android:background="@color/overlay_dark" />
 
     <!-- Login Content -->
     <ScrollView
@@ -48,7 +48,7 @@
                 android:text="FootBook"
                 android:textSize="34sp"
                 android:textStyle="bold"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/text_primary"
                 android:layout_marginTop="10dp" />
 
             <!-- Welcome -->
@@ -58,7 +58,7 @@
                 android:text="Welcome Back!"
                 android:textSize="23sp"
                 android:textStyle="bold"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/text_primary"
                 android:layout_marginTop="30dp" />
 
             <!-- Email -->
@@ -69,9 +69,9 @@
                 android:hint="Email Address"
                 android:inputType="textEmailAddress"
                 android:padding="12dp"
-                android:textColor="#FFFFFF"
-                android:textColorHint="#DDFFFFFF"
-                android:backgroundTint="#FFFFFF"
+                android:textColor="@color/text_primary"
+                android:textColorHint="@color/text_on_image_secondary"
+                android:backgroundTint="@color/text_primary"
                 android:layout_marginTop="25dp" />
 
             <!-- Password -->
@@ -82,9 +82,9 @@
                 android:hint="Password"
                 android:inputType="textPassword"
                 android:padding="12dp"
-                android:textColor="#FFFFFF"
-                android:textColorHint="#DDFFFFFF"
-                android:backgroundTint="#FFFFFF"
+                android:textColor="@color/text_primary"
+                android:textColorHint="@color/text_on_image_secondary"
+                android:backgroundTint="@color/text_primary"
                 android:layout_marginTop="15dp" />
 
             <!-- NEW: Forgot Password -->
@@ -96,7 +96,7 @@
                 android:text="Forgot Password?"
                 android:textSize="14sp"
                 android:textStyle="bold"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/text_primary"
                 android:padding="8dp"
                 android:layout_marginTop="6dp"
                 android:clickable="true"
@@ -109,8 +109,8 @@
                 android:layout_height="55dp"
                 android:text="LOGIN"
                 android:textStyle="bold"
-                android:textColor="#FFFFFF"
-                android:backgroundTint="#176B45"
+                android:textColor="@color/background_main"
+                android:backgroundTint="@color/button_primary"
                 android:layout_marginTop="19dp" />
 
             <!-- Register -->
@@ -120,7 +120,7 @@
                 android:layout_height="wrap_content"
                 android:text="Don't have an account? Register"
                 android:textSize="14sp"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/text_primary"
                 android:layout_marginTop="20dp"
                 android:padding="8dp" />
 

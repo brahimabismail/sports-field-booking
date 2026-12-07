@@ -55,7 +55,7 @@ class FieldAdapter(
             "Available"
         }
 
-        val green = ColorDrawable(Color.parseColor("#176B45"))
+        val green = ColorDrawable(holder.itemView.context.getColor(R.color.background_elevated))
 
         Glide.with(holder.itemView)
             .load(field.imageUrl.ifBlank { null })

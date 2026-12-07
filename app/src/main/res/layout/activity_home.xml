@@ -11,7 +11,7 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:background="#0B192C">
+        android:background="@color/background_main">
 
         <ScrollView
             android:layout_width="match_parent"
@@ -39,8 +39,8 @@
                         android:layout_height="48dp"
                         android:padding="11dp"
                         android:src="@drawable/ic_menu"
-                        android:tint="#FFFFFF"
-                        android:background="#172B45"
+                        android:tint="@color/text_primary"
+                        android:background="@color/background_card"
                         android:clickable="true"
                         android:focusable="true"
                         android:contentDescription="Menu"/>
@@ -56,7 +56,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="SPORTS BOOKING"
-                            android:textColor="#D4AF37"
+                            android:textColor="@color/color_primary"
                             android:textSize="19sp"
                             android:textStyle="bold"/>
 
@@ -65,7 +65,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Find your perfect field"
-                            android:textColor="#B8C5D6"
+                            android:textColor="@color/text_secondary"
                             android:textSize="12sp"/>
                     </LinearLayout>
 
@@ -76,8 +76,8 @@
                         android:layout_height="48dp"
                         android:padding="11dp"
                         android:src="@drawable/ic_notifications"
-                        android:tint="#D4AF37"
-                        android:background="#172B45"
+                        android:tint="@color/color_primary"
+                        android:background="@color/background_card"
                         android:clickable="true"
                         android:focusable="true"
                         android:contentDescription="Notifications"/>
@@ -88,7 +88,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="205dp"
                     android:layout_marginTop="25dp"
-                    android:background="#172B45">
+                    android:background="@color/background_card">
 
                     <ImageView
                         android:layout_width="match_parent"
@@ -100,7 +100,7 @@
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
-                        android:background="#B30B192C"/>
+                        android:background="@color/overlay_hero"/>
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -113,7 +113,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="BOOK YOUR"
-                            android:textColor="#FFFFFF"
+                            android:textColor="@color/text_primary"
                             android:textSize="15sp"
                             android:textStyle="bold"/>
 
@@ -121,7 +121,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="FAVORITE FIELD"
-                            android:textColor="#D4AF37"
+                            android:textColor="@color/color_primary"
                             android:textSize="25sp"
                             android:textStyle="bold"/>
 
@@ -130,7 +130,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="7dp"
                             android:text="Find a field and get ready to play."
-                            android:textColor="#FFFFFF"
+                            android:textColor="@color/text_primary"
                             android:textSize="13sp"/>
 
                         <Button
@@ -139,9 +139,9 @@
                             android:layout_height="45dp"
                             android:layout_marginTop="13dp"
                             android:text="Browse Fields"
-                            android:textColor="#0B192C"
+                            android:textColor="@color/background_main"
                             android:textStyle="bold"
-                            android:backgroundTint="#D4AF37"/>
+                            android:backgroundTint="@color/color_primary"/>
                     </LinearLayout>
                 </FrameLayout>
 
@@ -151,10 +151,10 @@
                     android:layout_width="match_parent"
                     android:layout_height="50dp"
                     android:layout_marginTop="20dp"
-                    android:background="#172B45"
+                    android:background="@color/background_card"
                     android:hint="Search for a football field..."
-                    android:textColorHint="#AAB7C7"
-                    android:textColor="#FFFFFF"
+                    android:textColorHint="@color/text_secondary"
+                    android:textColor="@color/text_primary"
                     android:padding="14dp"
                     android:singleLine="true"
                     android:drawableStart="@android:drawable/ic_menu_search"
@@ -174,7 +174,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:text="Our Fields"
-                        android:textColor="#FFFFFF"
+                        android:textColor="@color/text_primary"
                         android:textSize="21sp"
                         android:textStyle="bold"/>
 
@@ -183,7 +183,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="See All"
-                        android:textColor="#D4AF37"
+                        android:textColor="@color/color_primary"
                         android:textSize="14sp"
                         android:textStyle="bold"/>
                 </LinearLayout>
@@ -203,7 +203,7 @@
                     android:gravity="center"
                     android:padding="20dp"
                     android:text="Loading fields..."
-                    android:textColor="#B8C5D6"
+                    android:textColor="@color/text_secondary"
                     android:visibility="gone"/>
 
             </LinearLayout>
@@ -217,7 +217,7 @@
             android:layout_height="70dp"
             android:orientation="horizontal"
             android:gravity="center"
-            android:background="#101F34"
+            android:background="@color/background_elevated"
             android:elevation="8dp">
 
             <TextView
@@ -228,9 +228,9 @@
                 android:gravity="center"
                 android:text="Home"
                 android:drawableTop="@drawable/ic_home"
-                android:drawableTint="#D4AF37"
+                android:drawableTint="@color/color_primary"
                 android:drawablePadding="4dp"
-                android:textColor="#D4AF37"
+                android:textColor="@color/color_primary"
                 android:textSize="12sp"
                 android:textStyle="bold"
                 android:clickable="true"
@@ -244,9 +244,9 @@
                 android:gravity="center"
                 android:text="Bookings"
                 android:drawableTop="@drawable/ic_bookings"
-                android:drawableTint="#B8C5D6"
+                android:drawableTint="@color/text_secondary"
                 android:drawablePadding="4dp"
-                android:textColor="#B8C5D6"
+                android:textColor="@color/text_secondary"
                 android:textSize="12sp"
                 android:clickable="true"
                 android:focusable="true"/>
@@ -259,9 +259,9 @@
                 android:gravity="center"
                 android:text="Profile"
                 android:drawableTop="@drawable/ic_profile"
-                android:drawableTint="#B8C5D6"
+                android:drawableTint="@color/text_secondary"
                 android:drawablePadding="4dp"
-                android:textColor="#B8C5D6"
+                android:textColor="@color/text_secondary"
                 android:textSize="12sp"
                 android:clickable="true"
                 android:focusable="true"/>
@@ -274,9 +274,9 @@
                 android:gravity="center"
                 android:text="Settings"
                 android:drawableTop="@drawable/ic_settings"
-                android:drawableTint="#B8C5D6"
+                android:drawableTint="@color/text_secondary"
                 android:drawablePadding="4dp"
-                android:textColor="#B8C5D6"
+                android:textColor="@color/text_secondary"
                 android:textSize="12sp"
                 android:clickable="true"
                 android:focusable="true"/>

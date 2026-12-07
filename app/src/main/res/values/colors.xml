@@ -1,8 +1,35 @@
 <resources>
-    <color name="primary">#176B45</color>
-    <color name="background">#F4F6F5</color>
-    <color name="text_dark">#1B1B1B</color>
-    <color name="splash_bg">#000000</color>
-    <color name="nav_divider">#33445A</color>
-    <color name="nav_logout_red">#E57373</color>
+    <!-- Modern Football: Primary Colors -->
+    <color name="color_primary">#B7F34A</color>
+    <color name="color_primary_dark">#101820</color>
+    <color name="color_accent">#16A36A</color>
+
+    <!-- Background Colors -->
+    <color name="background_main">#101820</color>
+    <color name="background_card">#1B2B36</color>
+    <color name="background_elevated">#223744</color>
+
+    <!-- Text Colors -->
+    <color name="text_primary">#FFFFFF</color>
+    <color name="text_secondary">#AAB7C2</color>
+
+    <!-- UI Colors -->
+    <color name="border_color">#314451</color>
+    <color name="button_primary">#B7F34A</color>
+    <color name="button_secondary">#1B2B36</color>
+
+    <!-- Status Colors -->
+    <color name="success_color">#16A36A</color>
+    <color name="error_color">#EF5350</color>
+    <color name="overlay_dark">#80000000</color>
+    <color name="overlay_hero">#B3101820</color>
+    <color name="text_on_image_secondary">#DDAAB7C2</color>
+
+    <!-- Legacy aliases: keep existing resource references working -->
+    <item type="color" name="primary">@color/color_primary</item>
+    <item type="color" name="background">@color/background_main</item>
+    <item type="color" name="text_dark">@color/text_primary</item>
+    <item type="color" name="splash_bg">@color/background_main</item>
+    <item type="color" name="nav_divider">@color/border_color</item>
+    <item type="color" name="nav_logout_red">@color/error_color</item>
 </resources>

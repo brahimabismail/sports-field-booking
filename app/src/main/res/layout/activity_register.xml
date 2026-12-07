@@ -16,7 +16,7 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#80000000" />
+        android:background="@color/overlay_dark" />
 
     <ScrollView
         android:layout_width="match_parent"
@@ -45,7 +45,7 @@
                 android:text="Create Account"
                 android:textSize="30sp"
                 android:textStyle="bold"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/text_primary"
                 android:layout_marginTop="10dp" />
 
             <TextView
@@ -53,7 +53,7 @@
                 android:layout_height="wrap_content"
                 android:text="Join FootBook and book your field!"
                 android:textSize="14sp"
-                android:textColor="#DDFFFFFF"
+                android:textColor="@color/text_on_image_secondary"
                 android:layout_marginTop="8dp"
                 android:layout_marginBottom="20dp" />
 
@@ -66,9 +66,9 @@
                 android:inputType="textPersonName"
                 android:singleLine="true"
                 android:padding="12dp"
-                android:textColor="#FFFFFF"
-                android:textColorHint="#DDFFFFFF"
-                android:backgroundTint="#FFFFFF" />
+                android:textColor="@color/text_primary"
+                android:textColorHint="@color/text_on_image_secondary"
+                android:backgroundTint="@color/text_primary" />
 
             <!-- Email -->
             <EditText
@@ -79,9 +79,9 @@
                 android:inputType="textEmailAddress"
                 android:singleLine="true"
                 android:padding="12dp"
-                android:textColor="#FFFFFF"
-                android:textColorHint="#DDFFFFFF"
-                android:backgroundTint="#FFFFFF"
+                android:textColor="@color/text_primary"
+                android:textColorHint="@color/text_on_image_secondary"
+                android:backgroundTint="@color/text_primary"
                 android:layout_marginTop="15dp" />
 
             <!-- Password -->
@@ -93,9 +93,9 @@
                 android:inputType="textPassword"
                 android:singleLine="true"
                 android:padding="12dp"
-                android:textColor="#FFFFFF"
-                android:textColorHint="#DDFFFFFF"
-                android:backgroundTint="#FFFFFF"
+                android:textColor="@color/text_primary"
+                android:textColorHint="@color/text_on_image_secondary"
+                android:backgroundTint="@color/text_primary"
                 android:layout_marginTop="15dp" />
 
             <!-- Confirm Password -->
@@ -107,9 +107,9 @@
                 android:inputType="textPassword"
                 android:singleLine="true"
                 android:padding="12dp"
-                android:textColor="#FFFFFF"
-                android:textColorHint="#DDFFFFFF"
-                android:backgroundTint="#FFFFFF"
+                android:textColor="@color/text_primary"
+                android:textColorHint="@color/text_on_image_secondary"
+                android:backgroundTint="@color/text_primary"
                 android:layout_marginTop="15dp" />
 
             <!-- Register Button -->
@@ -119,8 +119,8 @@
                 android:layout_height="55dp"
                 android:text="CREATE ACCOUNT"
                 android:textStyle="bold"
-                android:textColor="#FFFFFF"
-                android:backgroundTint="#176B45"
+                android:textColor="@color/background_main"
+                android:backgroundTint="@color/button_primary"
                 android:layout_marginTop="25dp" />
 
             <!-- Back to Login -->
@@ -130,7 +130,7 @@
                 android:layout_height="wrap_content"
                 android:text="Already have an account? Login"
                 android:textSize="14sp"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/text_primary"
                 android:padding="12dp"
                 android:layout_marginTop="12dp" />
 

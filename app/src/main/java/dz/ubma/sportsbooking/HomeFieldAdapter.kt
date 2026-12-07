@@ -46,7 +46,7 @@ class HomeFieldAdapter(
             "Football Field"
         }
 
-        val placeholder = ColorDrawable(Color.parseColor("#101F34"))
+        val placeholder = ColorDrawable(holder.itemView.context.getColor(R.color.background_elevated))
         Glide.with(holder.itemView)
             .load(field.imageUrl.ifBlank { null })
             .placeholder(placeholder)

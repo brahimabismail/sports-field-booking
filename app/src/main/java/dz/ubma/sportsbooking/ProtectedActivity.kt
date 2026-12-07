@@ -76,7 +76,7 @@ abstract class ProtectedActivity : AppCompatActivity() {
         // Subtle red for the destructive action
         dialog.setOnShowListener {
             dialog.getButton(DialogInterface.BUTTON_POSITIVE)
-                .setTextColor(Color.parseColor("#E57373"))
+                .setTextColor(getColor(R.color.error_color))
         }
         dialog.show()
     }

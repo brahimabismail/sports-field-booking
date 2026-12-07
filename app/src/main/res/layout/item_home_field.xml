@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="15dp"
-    android:background="#172B45"
+    android:background="@color/background_card"
     android:orientation="vertical">
 
     <!-- Field photo -->
@@ -13,7 +13,7 @@
         android:layout_width="match_parent"
         android:layout_height="150dp"
         android:scaleType="centerCrop"
-        android:background="#101F34"
+        android:background="@color/background_elevated"
         android:contentDescription="Field photo" />
 
     <LinearLayout
@@ -26,7 +26,7 @@
             android:id="@+id/tvFieldName"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/text_primary"
             android:textSize="18sp"
             android:textStyle="bold" />
 
@@ -35,7 +35,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:textColor="#B8C5D6"
+            android:textColor="@color/text_secondary"
             android:textSize="14sp" />
 
         <TextView
@@ -43,7 +43,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:textColor="#D4AF37"
+            android:textColor="@color/color_primary"
             android:textSize="13sp"
             android:textStyle="bold" />
 
@@ -59,7 +59,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/text_primary"
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
@@ -68,9 +68,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="44dp"
                 android:text="Book Now"
-                android:textColor="#0B192C"
+                android:textColor="@color/background_main"
                 android:textStyle="bold"
-                android:backgroundTint="#D4AF37" />
+                android:backgroundTint="@color/button_primary" />
         </LinearLayout>
     </LinearLayout>
 

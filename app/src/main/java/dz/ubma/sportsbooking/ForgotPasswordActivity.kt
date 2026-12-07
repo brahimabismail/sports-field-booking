@@ -122,7 +122,7 @@ class ForgotPasswordActivity : AppCompatActivity() {
 
     private fun showMessage(message: String, success: Boolean) {
         tvMessage.text = message
-        tvMessage.setTextColor(if (success) Color.parseColor("#7CFC9A") else Color.parseColor("#FF8A80"))
+        tvMessage.setTextColor(if (success) getColor(R.color.success_color) else getColor(R.color.error_color))
         tvMessage.visibility = View.VISIBLE
     }
 

@@ -36,7 +36,7 @@ class FieldDetailsActivity : ProtectedActivity() {
             ?: "A modern football field with excellent facilities."
         val imageUrl = intent.getStringExtra("field_image") ?: ""
 
-        val green = ColorDrawable(Color.parseColor("#174C36"))
+        val green = ColorDrawable(getColor(R.color.background_elevated))
 
         Glide.with(this)
             .load(imageUrl.ifBlank { null })
