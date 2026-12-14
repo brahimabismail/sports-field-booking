@@ -1,4 +1,4 @@
-package dz.ubma.sportsbooking
+package dz.ubma.sportsbooking.data.model
 
 import com.google.firebase.firestore.DocumentId
 

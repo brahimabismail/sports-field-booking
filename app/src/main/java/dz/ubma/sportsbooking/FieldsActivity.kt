@@ -1,7 +1,6 @@
 package dz.ubma.sportsbooking
 
 import android.content.res.ColorStateList
-import android.graphics.Color
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
@@ -11,12 +10,16 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.ProgressBar
 import android.widget.TextView
-import android.widget.Toast
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.ListenerRegistration
 import android.content.Intent
+import dz.ubma.sportsbooking.data.model.Field
+import androidx.lifecycle.ViewModelProvider
+import dz.ubma.sportsbooking.ui.fields.FieldsViewModel
+import dz.ubma.sportsbooking.ui.fields.FieldsViewModelFactory
+import dz.ubma.sportsbooking.data.repository.FieldRepository
+
 class FieldsActivity : ProtectedActivity() {
 
     private val TAG = "FIELDS_FLOW"
@@ -26,6 +29,7 @@ class FieldsActivity : ProtectedActivity() {
     private val seedSampleData = true
 
     private lateinit var db: FirebaseFirestore
+    private lateinit var viewModel: FieldsViewModel
     private lateinit var adapter: FieldAdapter
 
     private lateinit var rvFields: RecyclerView
@@ -37,13 +41,13 @@ class FieldsActivity : ProtectedActivity() {
     // category (0 = all, 5, 7, 11) -> its filter button
     private lateinit var filterButtons: Map<Long, Button>
 
-    private var listener: ListenerRegistration? = null
 
     // Data and current filters
     private var allFields: List<Field> = emptyList()
     private var selectedCategory = 0L
     private var searchQuery = ""
     private var hasLoaded = false
+
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -54,6 +58,12 @@ class FieldsActivity : ProtectedActivity() {
         setContentView(R.layout.activity_fields)
 
         db = FirebaseFirestore.getInstance()
+
+        val repository = FieldRepository(db)
+        val factory = FieldsViewModelFactory(repository)
+
+        viewModel = ViewModelProvider(this, factory)
+            .get(FieldsViewModel::class.java)
 
         rvFields = findViewById(R.id.rvFields)
         progressBar = findViewById(R.id.progressBar)
@@ -114,53 +124,61 @@ class FieldsActivity : ProtectedActivity() {
         if (seedSampleData) {
             SampleData.seedFieldsIfEmpty(db)
         }
+        observeViewModel()
+    }
+    private fun observeViewModel() {
+
+        viewModel.fields.observe(this) { fields ->
+
+            allFields = fields
+            hasLoaded = true
+
+            Log.d(TAG, "Loaded ${allFields.size} fields")
+
+            applyFilters()
+        }
+
+        viewModel.isLoading.observe(this) { isLoading ->
+
+            progressBar.visibility =
+                if (isLoading) View.VISIBLE else View.GONE
+
+            if (isLoading) {
+                tvEmpty.visibility = View.GONE
+            }
+        }
+
+        viewModel.error.observe(this) { error ->
+
+            if (error != null) {
+                Log.e(TAG, "Loading fields failed: $error")
+
+                allFields = emptyList()
+                adapter.submitList(emptyList())
+                tvFieldsCount.text = "0 Fields"
+                tvEmpty.text = "Could not load fields.\n$error"
+                tvEmpty.visibility = View.VISIBLE
+            }
+        }
     }
 
     // Listen to Firestore while the screen is visible:
     // any change in the database appears automatically in the list.
     override fun onStart() {
         super.onStart()
-        if (::db.isInitialized) {
-            startListening()
+        if (::viewModel.isInitialized) {
+            viewModel.startListening()
         }
     }
 
-    override fun onStop() {
-        listener?.remove()
-        listener = null
-        super.onStop()
-    }
 
-    private fun startListening() {
-        progressBar.visibility = View.VISIBLE
-        tvEmpty.visibility = View.GONE
 
-        listener = db.collection("fields")
-            .orderBy("name")
-            .addSnapshotListener { snapshot, error ->
 
-                progressBar.visibility = View.GONE
-
-                if (error != null) {
-                    Log.e(TAG, "Loading fields failed", error)
-                    allFields = emptyList()
-                    adapter.submitList(emptyList())
-                    tvFieldsCount.text = "0 Fields"
-                    tvEmpty.text = "Could not load fields.\n${error.localizedMessage}"
-                    tvEmpty.visibility = View.VISIBLE
-                    return@addSnapshotListener
-                }
-
-                allFields = snapshot?.toObjects(Field::class.java) ?: emptyList()
-                hasLoaded = true
-                Log.d(TAG, "Loaded ${allFields.size} fields")
-
-                applyFilters()
-            }
-    }
 
     // Applies the selected category and the search text to the loaded fields
     private fun applyFilters() {
+        if (!hasLoaded) return
+
         val q = searchQuery.lowercase()
 
         val filtered = allFields.filter { field ->
@@ -174,7 +192,6 @@ class FieldsActivity : ProtectedActivity() {
         adapter.submitList(filtered)
         tvFieldsCount.text = if (filtered.size == 1) "1 Field" else "${filtered.size} Fields"
 
-        if (!hasLoaded) return
 
         if (filtered.isEmpty()) {
             tvEmpty.text = if (allFields.isEmpty()) {
