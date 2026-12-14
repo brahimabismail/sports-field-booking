@@ -4,125 +4,179 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <!-- Background Image -->
+    <!-- 1. Stadium Background -->
     <ImageView
         android:id="@+id/ivBackground"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:src="@drawable/login_background"
         android:scaleType="centerCrop"
-        android:contentDescription="Stadium Background" />
+        android:contentDescription="Football stadium background" />
 
-    <!-- Dark Overlay -->
+    <!-- 2. Gradient Overlay -->
     <View
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@color/overlay_dark" />
+        android:background="@drawable/bg_login_gradient" />
 
-    <!-- Login Content -->
+    <!-- 3. Scrollable Screen Content -->
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:fillViewport="true">
+        android:fillViewport="true"
+        android:clipToPadding="false"
+        android:scrollbars="none">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:gravity="center"
-            android:padding="25dp">
+            android:gravity="center_horizontal"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:paddingTop="28dp"
+            android:paddingBottom="24dp">
 
-            <!-- Logo -->
-            <ImageView
-                android:id="@+id/ivLogo"
-                android:layout_width="140dp"
-                android:layout_height="140dp"
-                android:src="@drawable/logo_power_league"
-                android:contentDescription="Power League"
-                android:scaleType="fitCenter" />
-
-            <!-- App Name -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="FootBook"
-                android:textSize="34sp"
-                android:textStyle="bold"
-                android:textColor="@color/text_primary"
-                android:layout_marginTop="10dp" />
-
-            <!-- Welcome -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Welcome Back!"
-                android:textSize="23sp"
-                android:textStyle="bold"
-                android:textColor="@color/text_primary"
-                android:layout_marginTop="30dp" />
-
-            <!-- Email -->
-            <EditText
-                android:id="@+id/etEmail"
+            <!-- 4. Header Section -->
+            <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="55dp"
-                android:hint="Email Address"
-                android:inputType="textEmailAddress"
-                android:padding="12dp"
-                android:textColor="@color/text_primary"
-                android:textColorHint="@color/text_on_image_secondary"
-                android:backgroundTint="@color/text_primary"
-                android:layout_marginTop="25dp" />
-
-            <!-- Password -->
-            <EditText
-                android:id="@+id/etPassword"
-                android:layout_width="match_parent"
-                android:layout_height="55dp"
-                android:hint="Password"
-                android:inputType="textPassword"
-                android:padding="12dp"
-                android:textColor="@color/text_primary"
-                android:textColorHint="@color/text_on_image_secondary"
-                android:backgroundTint="@color/text_primary"
-                android:layout_marginTop="15dp" />
-
-            <!-- NEW: Forgot Password -->
-            <TextView
-                android:id="@+id/tvForgotPassword"
-                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="end"
-                android:text="Forgot Password?"
-                android:textSize="14sp"
-                android:textStyle="bold"
-                android:textColor="@color/text_primary"
-                android:padding="8dp"
-                android:layout_marginTop="6dp"
-                android:clickable="true"
-                android:focusable="true" />
+                android:orientation="vertical"
+                android:gravity="center"
+                android:paddingTop="12dp"
+                android:paddingBottom="24dp">
 
-            <!-- Login Button -->
-            <Button
-                android:id="@+id/btnLogin"
+                <ImageView
+                    android:id="@+id/ivLogo"
+                    android:layout_width="125dp"
+                    android:layout_height="125dp"
+                    android:src="@drawable/logo_power_league"
+                    android:contentDescription="FootBook logo"
+                    android:scaleType="fitCenter" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="FootBook"
+                    android:textSize="30sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/text_primary"
+                    android:layout_marginTop="4dp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Book your pitch in seconds"
+                    android:textSize="15sp"
+                    android:textColor="@color/text_secondary"
+                    android:layout_marginTop="5dp" />
+
+            </LinearLayout>
+
+            <!-- 5. Login Card -->
+            <LinearLayout
+                android:id="@+id/loginCard"
                 android:layout_width="match_parent"
-                android:layout_height="55dp"
-                android:text="LOGIN"
-                android:textStyle="bold"
-                android:textColor="@color/background_main"
-                android:backgroundTint="@color/button_primary"
-                android:layout_marginTop="19dp" />
-
-            <!-- Register -->
-            <TextView
-                android:id="@+id/tvRegister"
-                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Don't have an account? Register"
-                android:textSize="14sp"
-                android:textColor="@color/text_primary"
-                android:layout_marginTop="20dp"
-                android:padding="8dp" />
+                android:orientation="vertical"
+                android:gravity="center_horizontal"
+                android:background="@drawable/bg_login_card"
+                android:padding="24dp">
+
+                <!-- Welcome Title -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Welcome Back!"
+                    android:textSize="25sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/text_primary" />
+
+                <!-- Welcome Subtitle -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Login to your account"
+                    android:textSize="15sp"
+                    android:textColor="@color/text_secondary"
+                    android:layout_marginTop="5dp"
+                    android:layout_marginBottom="24dp" />
+
+                <!-- Email Field -->
+                <EditText
+                    android:drawableStart="@drawable/ic_email"
+                    android:drawablePadding="12dp"
+                    android:id="@+id/etEmail"
+                    android:layout_width="match_parent"
+                    android:layout_height="58dp"
+                    android:hint="Email Address"
+                    android:inputType="textEmailAddress"
+                    android:singleLine="true"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:textColor="@color/text_primary"
+                    android:textColorHint="@color/text_on_image_secondary"
+                    android:background="@drawable/bg_login_input"
+                    android:layout_marginBottom="15dp" />
+
+                <!-- Password Field -->
+
+                <EditText
+                    android:id="@+id/etPassword"
+                    android:layout_width="match_parent"
+                    android:layout_height="58dp"
+                    android:hint="Password"
+                    android:inputType="textPassword"
+                    android:singleLine="true"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:drawableStart="@drawable/ic_lock"
+                    android:drawablePadding="12dp"
+                    android:textColor="@color/text_primary"
+                    android:textColorHint="@color/text_on_image_secondary"
+                    android:background="@drawable/bg_login_input" />
+
+                <!-- Forgot Password -->
+                <TextView
+                    android:id="@+id/tvForgotPassword"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="end"
+                    android:text="Forgot Password?"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/color_primary"
+                    android:padding="8dp"
+                    android:layout_marginTop="8dp"
+                    android:clickable="true"
+                    android:focusable="true" />
+
+                <!-- Login Button -->
+                <Button
+                    android:id="@+id/btnLogin"
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:text="LOGIN"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/background_main"
+                    android:backgroundTint="@color/button_primary"
+                    android:layout_marginTop="16dp" />
+
+                <!-- Register -->
+                <TextView
+                    android:id="@+id/tvRegister"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Don't have an account? Register"
+                    android:textSize="14sp"
+                    android:textColor="@color/text_primary"
+                    android:layout_marginTop="24dp"
+                    android:padding="8dp"
+                    android:clickable="true"
+                    android:focusable="true" />
+
+            </LinearLayout>
 
         </LinearLayout>
 

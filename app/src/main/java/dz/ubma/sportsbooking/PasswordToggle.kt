@@ -6,50 +6,56 @@ import android.text.method.PasswordTransformationMethod
 import android.view.MotionEvent
 import android.view.View
 import android.widget.EditText
+import androidx.core.content.ContextCompat
 
-/**
- * Adds a show/hide (eye) icon at the end of a password EditText.
- *
- * - Password is HIDDEN by default.
- * - Tapping the icon toggles visible text <-> masked characters.
- * - Only the display transformation changes, so inputType (textPassword)
- *   and the keyboard type are NOT modified.
- * - Cursor position (and selection) and the font are preserved.
- */
 @SuppressLint("ClickableViewAccessibility")
 fun EditText.setupPasswordToggle(
-    iconShow: Int = R.drawable.ic_visibility,       // shown while password is hidden
-    iconHide: Int = R.drawable.ic_visibility_off    // shown while password is visible
+    iconShow: Int = R.drawable.ic_visibility,
+    iconHide: Int = R.drawable.ic_visibility_off
 ) {
-    var passwordVisible = false // hidden by default
+    var passwordVisible = false
 
     fun render() {
-        // 1) Save cursor/selection and font
+        // حفظ موضع المؤشر والخط
         val start = selectionStart
         val end = selectionEnd
         val currentTypeface = typeface
 
-        // 2) Switch only the display transformation
+        // إظهار أو إخفاء كلمة المرور
         transformationMethod = if (passwordVisible) {
             HideReturnsTransformationMethod.getInstance()
         } else {
             PasswordTransformationMethod.getInstance()
         }
 
-        // 3) Restore font and cursor/selection
+        // استعادة الخط والمؤشر
         typeface = currentTypeface
-        if (start >= 0 && end >= 0) setSelection(start, end)
+        if (start >= 0 && end >= 0) {
+            setSelection(start, end)
+        }
 
-        // 4) Update the icon at the end side
+        // الاحتفاظ بأيقونة القفل وتحديث أيقونة العين فقط
+        val currentDrawables = compoundDrawablesRelative
+
+        val eyeDrawable = ContextCompat.getDrawable(
+            context,
+            if (passwordVisible) iconHide else iconShow
+        )
+
         setCompoundDrawablesRelativeWithIntrinsicBounds(
-            0, 0, if (passwordVisible) iconHide else iconShow, 0
+            currentDrawables[0],
+            currentDrawables[1],
+            eyeDrawable,
+            currentDrawables[3]
         )
     }
 
+    // تحديد الضغط على أيقونة العين
     fun isOnIcon(event: MotionEvent): Boolean {
         val icon = compoundDrawablesRelative[2] ?: return false
-        val slack = 8 * resources.displayMetrics.density // slightly bigger tap area
+        val slack = 8 * resources.displayMetrics.density
         val iconWidth = icon.bounds.width()
+
         return if (layoutDirection == View.LAYOUT_DIRECTION_RTL) {
             event.x <= paddingStart + iconWidth + slack
         } else {
@@ -57,12 +63,13 @@ fun EditText.setupPasswordToggle(
         }
     }
 
-    render() // initial state: hidden + eye icon
+    // الحالة الأولية: كلمة المرور مخفية
+    render()
 
     setOnTouchListener { v, event ->
         when (event.action) {
-            // Consume the touch on the icon so it doesn't move the cursor
             MotionEvent.ACTION_DOWN -> isOnIcon(event)
+
             MotionEvent.ACTION_UP -> {
                 if (isOnIcon(event)) {
                     passwordVisible = !passwordVisible
@@ -73,6 +80,7 @@ fun EditText.setupPasswordToggle(
                     false
                 }
             }
+
             else -> false
         }
     }
