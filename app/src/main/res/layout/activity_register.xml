@@ -70,6 +70,44 @@
                 android:textColorHint="@color/text_on_image_secondary"
                 android:backgroundTint="@color/text_primary" />
 
+            <!-- Account Type -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Choose Account Type"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                android:textColor="@color/text_primary"
+                android:layout_marginTop="15dp"
+                android:layout_marginBottom="5dp" />
+
+            <RadioGroup
+                android:id="@+id/rgAccountType"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <RadioButton
+                    android:id="@+id/rbUser"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="User"
+                    android:textColor="@color/text_primary"
+                    android:buttonTint="@color/button_primary"
+                    android:checked="true"
+                    android:layout_marginEnd="30dp" />
+
+                <RadioButton
+                    android:id="@+id/rbOwner"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Owner"
+                    android:textColor="@color/text_primary"
+                    android:buttonTint="@color/button_primary" />
+
+            </RadioGroup>
+
             <!-- Email -->
             <EditText
                 android:id="@+id/etEmail"
