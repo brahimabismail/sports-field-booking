@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="12dp"
+    android:background="@drawable/bg_login_card"
+    android:orientation="vertical"
+    android:padding="15dp">
+
+    <!-- Customer Information -->
+    <TextView
+        android:id="@+id/tvOwnerBookingCustomerName"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@color/text_primary"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        tools:text="Ahmed Mohamed" />
+
+    <TextView
+        android:id="@+id/tvOwnerBookingCustomerEmail"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="5dp"
+        android:textColor="@color/text_secondary"
+        android:textSize="12sp"
+        tools:text="ahmed@example.com" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginVertical="13dp"
+        android:background="@color/text_secondary"
+        android:alpha="0.25" />
+
+    <!-- Field and Booking Details -->
+    <TextView
+        android:id="@+id/tvOwnerBookingFieldName"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="@color/text_primary"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        tools:text="Power League Stadium" />
+
+    <TextView
+        android:id="@+id/tvOwnerBookingDateTime"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="9dp"
+        android:textColor="@color/text_secondary"
+        android:textSize="12sp"
+        tools:text="25 Dec 2026  |  18:00 - 19:00" />
+
+    <TextView
+        android:id="@+id/tvOwnerBookingDuration"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="7dp"
+        android:textColor="@color/text_secondary"
+        android:textSize="12sp"
+        tools:text="Duration: 1 hour" />
+
+    <TextView
+        android:id="@+id/tvOwnerBookingPrice"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="9dp"
+        android:textColor="@color/button_primary"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        tools:text="2500 DA" />
+
+    <!-- Status -->
+    <TextView
+        android:id="@+id/tvOwnerBookingStatus"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_login_input"
+        android:paddingHorizontal="13dp"
+        android:paddingVertical="6dp"
+        android:text="PENDING"
+        android:textColor="@color/button_primary"
+        android:textSize="11sp"
+        android:textStyle="bold" />
+
+    <!-- Action Buttons -->
+    <LinearLayout
+        android:id="@+id/layoutOwnerBookingActions"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="15dp"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btnAcceptOwnerBooking"
+            android:layout_width="0dp"
+            android:layout_height="46dp"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:backgroundTint="@color/button_primary"
+            android:text="ACCEPT"
+            android:textColor="@color/background_main"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btnRejectOwnerBooking"
+            android:layout_width="0dp"
+            android:layout_height="46dp"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1"
+            android:backgroundTint="#B83232"
+            android:text="REJECT"
+            android:textColor="#FFFFFF"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+    </LinearLayout>
+
+</LinearLayout>

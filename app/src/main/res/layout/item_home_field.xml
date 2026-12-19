@@ -3,54 +3,65 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="15dp"
-    android:background="@color/background_card"
-    android:orientation="vertical">
+    android:layout_marginBottom="16dp"
+    android:orientation="vertical"
+    android:background="@drawable/bg_home_field_card"
+    android:clipToOutline="true"
+    android:elevation="5dp">
 
-    <!-- Field photo -->
+    <!-- Field Photo -->
     <ImageView
         android:id="@+id/ivField"
         android:layout_width="match_parent"
-        android:layout_height="150dp"
+        android:layout_height="170dp"
         android:scaleType="centerCrop"
         android:background="@color/background_elevated"
         android:contentDescription="Field photo" />
 
+    <!-- Field Information -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:padding="16dp">
 
+        <!-- Field Name -->
         <TextView
             android:id="@+id/tvFieldName"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:textColor="@color/text_primary"
-            android:textSize="18sp"
-            android:textStyle="bold" />
+            android:textSize="19sp"
+            android:textStyle="bold"
+            android:maxLines="1"
+            android:ellipsize="end" />
 
+        <!-- Location -->
         <TextView
             android:id="@+id/tvFieldLocation"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="7dp"
             android:textColor="@color/text_secondary"
-            android:textSize="14sp" />
+            android:textSize="14sp"
+            android:maxLines="1"
+            android:ellipsize="end" />
 
+        <!-- Field Type -->
         <TextView
             android:id="@+id/tvFieldType"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="8dp"
             android:textColor="@color/color_primary"
             android:textSize="13sp"
             android:textStyle="bold" />
 
+        <!-- Price and Book Button -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="15dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -59,19 +70,22 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:textColor="@color/text_primary"
-                android:textSize="16sp"
+                android:textColor="@color/color_primary"
+                android:textSize="17sp"
                 android:textStyle="bold" />
 
             <Button
                 android:id="@+id/btnBook"
                 android:layout_width="wrap_content"
                 android:layout_height="44dp"
+                android:minWidth="110dp"
                 android:text="Book Now"
                 android:textColor="@color/background_main"
                 android:textStyle="bold"
                 android:backgroundTint="@color/button_primary" />
+
         </LinearLayout>
+
     </LinearLayout>
 
 </LinearLayout>
