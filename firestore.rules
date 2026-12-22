@@ -1,0 +1,112 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Helpers ----------
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function myRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    function isAdmin() {
+      return signedIn() && myRole() == "admin";
+    }
+
+    function isOwner() {
+      return signedIn() && myRole() == "owner";
+    }
+
+    function validField(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 100
+          && data.location is string && data.location.size() > 0 && data.location.size() <= 200
+          && data.price is int && data.price > 0
+          && data.capacity is int && data.capacity > 0
+          && data.description is string && data.description.size() <= 2000
+          && data.imageUrl is string && data.imageUrl.size() <= 2000;
+    }
+
+    // ---------- Users ----------
+
+    match /users/{userId} {
+      allow read: if signedIn() && (request.auth.uid == userId || isAdmin());
+
+      // Public registration: "user" or "owner" only, never "admin".
+      allow create: if signedIn()
+                    && request.auth.uid == userId
+                    && request.resource.data.keys().hasOnly(
+                         ["uid", "fullName", "email", "role", "createdAt"])
+                    && request.resource.data.uid == userId
+                    && request.resource.data.role in ["user", "owner"]
+                    && request.resource.data.email == request.auth.token.email
+                    && request.resource.data.fullName is string
+                    && request.resource.data.fullName.size() > 0
+                    && request.resource.data.fullName.size() <= 100
+                    && request.resource.data.createdAt is int;
+
+      // Users can edit only their name and phone. Role and email stay fixed.
+      allow update: if signedIn()
+                    && request.auth.uid == userId
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(["fullName", "phone"])
+                    && request.resource.data.fullName is string
+                    && request.resource.data.fullName.size() > 0
+                    && request.resource.data.fullName.size() <= 100
+                    && request.resource.data.get("phone", "") is string
+                    && request.resource.data.get("phone", "").size() <= 30;
+
+      allow delete: if false;
+    }
+
+    // ---------- Fields ----------
+
+    match /fields/{fieldId} {
+      allow read: if signedIn();
+
+      // Admins keep full control, as before.
+      allow write: if isAdmin();
+
+      // Owners can add fields only under their own account.
+      allow create: if isOwner()
+                    && request.resource.data.keys().hasOnly(
+                         ["name", "location", "price", "description",
+                          "imageUrl", "capacity", "ownerId", "status"])
+                    && request.resource.data.ownerId == request.auth.uid
+                    && request.resource.data.status == "active"
+                    && validField(request.resource.data);
+
+      // Owners can edit their own fields, but not ownerId or status.
+      allow update: if isOwner()
+                    && resource.data.get("ownerId", "") == request.auth.uid
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(["name", "location", "price", "description",
+                                   "imageUrl", "capacity"])
+                    && validField(request.resource.data);
+
+      allow delete: if isOwner()
+                    && resource.data.get("ownerId", "") == request.auth.uid;
+    }
+
+    // ---------- Bookings ----------
+
+    match /bookings/{bookingId} {
+      // Visible only to the customer, the field's owner and admins.
+      allow read: if signedIn()
+                  && (resource.data.userId == request.auth.uid
+                      || resource.data.ownerId == request.auth.uid
+                      || isAdmin());
+
+      // Closed until the booking flow adds double-booking protection.
+      allow write: if false;
+    }
+
+    // Everything else is denied.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
