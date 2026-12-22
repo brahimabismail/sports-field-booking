@@ -52,6 +52,29 @@ class FieldRepository(
     }
 
 
+    /** Realtime list of the fields that belong to one owner, sorted by name. */
+    fun listenToOwnerFields(
+        ownerId: String,
+        onResult: (List<Field>?, Exception?) -> Unit
+    ): ListenerRegistration {
+
+        return firestore.collection("fields")
+            .whereEqualTo("ownerId", ownerId)
+            .addSnapshotListener { snapshot, error ->
+
+                if (error != null) {
+                    onResult(null, error)
+                    return@addSnapshotListener
+                }
+
+                // Sorted here, so Firestore does not need a composite index
+                val fields = snapshot?.toObjects(Field::class.java).orEmpty()
+                    .sortedBy { it.name.lowercase() }
+
+                onResult(fields, null)
+            }
+    }
+
     fun listenToFields(
         onResult: (List<Field>?, Exception?) -> Unit
     ): ListenerRegistration {

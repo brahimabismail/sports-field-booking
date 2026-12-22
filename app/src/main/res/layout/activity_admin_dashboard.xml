@@ -493,6 +493,17 @@
 
         </LinearLayout>
 
+        <!-- Logout -->
+        <Button
+            android:id="@+id/btnAdminLogout"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:layout_marginTop="24dp"
+            android:text="LOGOUT"
+            android:textColor="@color/error_color"
+            android:textStyle="bold"
+            android:backgroundTint="@color/button_secondary" />
+
         <View
             android:layout_width="match_parent"
             android:layout_height="20dp" />

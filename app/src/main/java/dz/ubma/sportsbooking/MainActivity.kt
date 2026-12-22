@@ -5,7 +5,6 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import androidx.appcompat.app.AppCompatActivity
-import com.google.firebase.auth.FirebaseAuth
 
 class MainActivity : AppCompatActivity() {
 
@@ -13,17 +12,14 @@ class MainActivity : AppCompatActivity() {
 
     private val goToNextScreen = Runnable {
 
-        // Check Firebase authentication session
-        val currentUser = FirebaseAuth.getInstance().currentUser
+        // Signed in -> the page of the user's role, otherwise -> Login
+        HomeRouter.open(this) { openLogin() }
+    }
 
-        val destination = if (currentUser != null) {
-            HomeActivity::class.java
-        } else {
-            LoginActivity::class.java
-        }
+    private fun openLogin() {
 
         // Navigate and clear the previous screen
-        val intent = Intent(this, destination).apply {
+        val intent = Intent(this, LoginActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or
                     Intent.FLAG_ACTIVITY_CLEAR_TASK
         }

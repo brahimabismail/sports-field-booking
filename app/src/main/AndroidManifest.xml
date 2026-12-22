@@ -30,6 +30,12 @@
             android:name=".HomeActivity"
             android:exported="false" />
         <activity
+            android:name=".OwnerDashboardActivity"
+            android:exported="false" />
+        <activity
+            android:name=".AdminDashboardActivity"
+            android:exported="false" />
+        <activity
             android:name=".FieldsActivity"
             android:exported="false" />
         <activity

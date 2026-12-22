@@ -1,0 +1,97 @@
+package dz.ubma.sportsbooking
+
+import android.os.Bundle
+import android.view.View
+import android.widget.Button
+import android.widget.TextView
+import android.widget.Toast
+import androidx.lifecycle.ViewModelProvider
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import dz.ubma.sportsbooking.data.repository.BookingRepository
+import dz.ubma.sportsbooking.data.repository.FieldRepository
+import dz.ubma.sportsbooking.ui.owner.OwnerDashboardViewModel
+import dz.ubma.sportsbooking.ui.owner.OwnerDashboardViewModelFactory
+
+class OwnerDashboardActivity : ProtectedActivity() {
+
+    private lateinit var viewModel: OwnerDashboardViewModel
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        // Authentication guard: nobody signed in -> Login (back stack cleared)
+        if (!requireAuthenticated()) return
+        val ownerId = FirebaseAuth.getInstance().currentUser?.uid ?: return
+
+        setContentView(R.layout.activity_owner_dashboard)
+
+        val db = FirebaseFirestore.getInstance()
+        val factory = OwnerDashboardViewModelFactory(
+            FieldRepository(db),
+            BookingRepository(db),
+            ownerId
+        )
+        viewModel = ViewModelProvider(this, factory)[OwnerDashboardViewModel::class.java]
+
+        val adapter = OwnerFieldAdapter(
+            onEditClick = { comingSoon("Edit field") },
+            onDeleteClick = { comingSoon("Delete field") }
+        )
+        val rvOwnerFields = findViewById<RecyclerView>(R.id.rvOwnerFields)
+        rvOwnerFields.layoutManager = LinearLayoutManager(this)
+        rvOwnerFields.adapter = adapter
+
+        // The dashboard already lists every field of the owner
+        findViewById<View>(R.id.tvOwnerSeeAll).visibility = View.GONE
+
+        // Hidden until we know that the owner really has no fields
+        val layoutOwnerEmpty = findViewById<View>(R.id.layoutOwnerEmpty)
+        layoutOwnerEmpty.visibility = View.GONE
+
+        findViewById<Button>(R.id.btnOwnerAddField).setOnClickListener { comingSoon("Add field") }
+        findViewById<Button>(R.id.btnOwnerLogout).setOnClickListener { confirmLogout() }
+
+        val tvFieldsCount = findViewById<TextView>(R.id.tvOwnerFieldsCount)
+        val tvBookingsCount = findViewById<TextView>(R.id.tvOwnerBookingsCount)
+
+        viewModel.fields.observe(this) { fields ->
+            adapter.submitList(fields)
+            tvFieldsCount.text = fields.size.toString()
+            layoutOwnerEmpty.visibility = if (fields.isEmpty()) View.VISIBLE else View.GONE
+        }
+
+        viewModel.bookingsCount.observe(this) { count ->
+            tvBookingsCount.text = count?.toString() ?: "–"
+        }
+
+        viewModel.error.observe(this) { error ->
+            if (error != null) showMessage(error)
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (::viewModel.isInitialized) viewModel.startListening()
+    }
+
+    override fun onStop() {
+        if (::viewModel.isInitialized) viewModel.stopListening()
+        super.onStop()
+    }
+
+    // Called by ProtectedActivity right before signing out
+    override fun onBeforeLogout() {
+        viewModel.stopListening()
+    }
+
+    private fun comingSoon(feature: String) {
+        showMessage("$feature is coming soon")
+    }
+
+    private fun showMessage(message: String) {
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+    }
+}

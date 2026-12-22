@@ -28,7 +28,8 @@ class LoginActivity : AppCompatActivity() {
 
         // NEW: if the user is already signed in, skip the login screen
         if (auth.currentUser != null) {
-            startActivity(Intent(this, HomeActivity::class.java))
+            // (the start screen opens the right page for the user's role)
+            startActivity(Intent(this, MainActivity::class.java))
             finish()
             return
         }
@@ -71,6 +72,11 @@ class LoginActivity : AppCompatActivity() {
         }
     }
 
+    private fun resetLoginButton() {
+        btnLogin.isEnabled = true
+        btnLogin.text = "LOGIN"
+    }
+
     private fun attemptLogin() {
 
         val email = etEmail.text.toString().trim()
@@ -96,9 +102,6 @@ class LoginActivity : AppCompatActivity() {
         auth.signInWithEmailAndPassword(email, password)
             .addOnCompleteListener(this) { task ->
 
-                btnLogin.isEnabled = true
-                btnLogin.text = "LOGIN"
-
                 if (task.isSuccessful) {
 
                     Toast.makeText(
@@ -107,13 +110,13 @@ class LoginActivity : AppCompatActivity() {
                         Toast.LENGTH_SHORT
                     ).show()
 
-                    startActivity(
-                        Intent(this, HomeActivity::class.java)
-                    )
-
-                    finish()
+                    // Home, Owner or Admin dashboard, depending on the role.
+                    // The button stays disabled while the role is loading.
+                    HomeRouter.open(this) { resetLoginButton() }
 
                 } else {
+
+                    resetLoginButton()
 
                     // NEW: friendly, readable error messages
                     val errorMessage = when (val e = task.exception) {
