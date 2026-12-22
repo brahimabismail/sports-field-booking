@@ -1,0 +1,208 @@
+package dz.ubma.sportsbooking
+
+import android.content.DialogInterface
+import android.graphics.drawable.ColorDrawable
+import android.os.Bundle
+import android.text.InputType
+import android.util.Patterns
+import android.view.View
+import android.widget.Button
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
+import androidx.lifecycle.ViewModelProvider
+import com.bumptech.glide.Glide
+import com.google.firebase.firestore.FirebaseFirestore
+import dz.ubma.sportsbooking.data.model.Field
+import dz.ubma.sportsbooking.data.repository.FieldRepository
+import dz.ubma.sportsbooking.ui.owner.FieldFormViewModel
+import dz.ubma.sportsbooking.ui.owner.FieldFormViewModelFactory
+
+/**
+ * Shared logic of the Add Field and Edit Field screens:
+ * validation, image link and saving. The two screens only differ in their layout.
+ */
+abstract class FieldFormActivity : ProtectedActivity() {
+
+    protected lateinit var etName: EditText
+    protected lateinit var etLocation: EditText
+    protected lateinit var etCapacity: EditText
+    protected lateinit var etPrice: EditText
+    protected lateinit var etDescription: EditText
+    protected lateinit var ivPreview: ImageView
+    protected lateinit var btnImage: View
+    protected lateinit var btnSave: Button
+
+    private lateinit var viewModel: FieldFormViewModel
+
+    protected var imageUrl = ""
+        private set
+
+    /** Sets the layout and assigns all the views above. */
+    protected abstract fun bindViews()
+
+    /** Id of the field being edited, or "" for a new field. */
+    protected abstract fun fieldId(): String
+
+    /** Fills the form when the screen is opened for the first time. */
+    protected open fun fillForm() {}
+
+    /** Called every time the image link changes. */
+    protected open fun onImageChanged() {}
+
+    protected abstract val savedMessage: String
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        // Authentication guard: nobody signed in -> Login (back stack cleared)
+        if (!requireAuthenticated()) return
+
+        bindViews()
+
+        val factory = FieldFormViewModelFactory(
+            FieldRepository(FirebaseFirestore.getInstance())
+        )
+        viewModel = ViewModelProvider(this, factory)[FieldFormViewModel::class.java]
+
+        if (savedInstanceState == null) {
+            showImage("")
+            fillForm()
+        } else {
+            // Screen rotated: Android restores the texts, we restore the image
+            showImage(savedInstanceState.getString(KEY_IMAGE_URL).orEmpty())
+        }
+
+        btnImage.setOnClickListener { askImageLink() }
+        btnSave.setOnClickListener { readForm()?.let { viewModel.save(it) } }
+
+        val saveText = btnSave.text
+        viewModel.isSaving.observe(this) { isSaving ->
+            btnSave.isEnabled = !isSaving
+            btnSave.text = if (isSaving) "SAVING..." else saveText
+        }
+
+        viewModel.saved.observe(this) { saved ->
+            if (saved) {
+                showMessage(savedMessage)
+                finish()
+            }
+        }
+
+        viewModel.error.observe(this) { error ->
+            if (error != null) {
+                showMessage(error)
+                viewModel.errorShown()
+            }
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(KEY_IMAGE_URL, imageUrl)
+    }
+
+    protected fun showImage(url: String) {
+        imageUrl = url
+
+        val placeholder = ColorDrawable(getColor(R.color.background_elevated))
+        Glide.with(this)
+            .load(url.ifBlank { null })
+            .placeholder(placeholder)
+            .error(placeholder)
+            .centerCrop()
+            .into(ivPreview)
+
+        onImageChanged()
+    }
+
+    /** Returns the field, or null after marking the first invalid input. */
+    private fun readForm(): Field? {
+        val name = etName.text.toString().trim()
+        val location = etLocation.text.toString().trim()
+        val capacity = etCapacity.text.toString().trim().toLongOrNull() ?: 0
+        val price = etPrice.text.toString().trim().toLongOrNull() ?: 0
+        val description = etDescription.text.toString().trim()
+
+        // The length limits are the same as in firestore.rules
+        when {
+            name.isEmpty() -> showInputError(etName, "Enter the field name")
+            name.length > 100 -> showInputError(etName, "Maximum 100 characters")
+            location.isEmpty() -> showInputError(etLocation, "Enter the location")
+            location.length > 200 -> showInputError(etLocation, "Maximum 200 characters")
+            capacity !in 1..11 -> showInputError(etCapacity, "Enter a number from 1 to 11")
+            price <= 0 -> showInputError(etPrice, "Enter a valid price")
+            description.length > 2000 -> showInputError(etDescription, "Maximum 2000 characters")
+
+            else -> return Field(
+                id = fieldId(),
+                name = name,
+                location = location,
+                price = price,
+                description = description,
+                imageUrl = imageUrl,
+                capacity = capacity
+            )
+        }
+        return null
+    }
+
+    private fun showInputError(input: EditText, message: String) {
+        input.error = message
+        input.requestFocus()
+    }
+
+    private fun askImageLink() {
+        val input = EditText(this).apply {
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            hint = "https://..."
+            setText(imageUrl)
+        }
+
+        val margin = (20 * resources.displayMetrics.density).toInt()
+        val container = FrameLayout(this).apply {
+            setPadding(margin, 0, margin, 0)
+            addView(input)
+        }
+
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Image link")
+            .setMessage("Paste the link of a field photo. Leave it empty for no photo.")
+            .setView(container)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("OK", null)
+            .create()
+
+        // Set here, so that an invalid link keeps the dialog open
+        dialog.setOnShowListener {
+            dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener {
+                val url = input.text.toString().trim()
+
+                if (url.isEmpty() || isValidImageLink(url)) {
+                    showImage(url)
+                    dialog.dismiss()
+                } else {
+                    input.error = "Enter a valid link starting with https://"
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    // Android blocks plain http images, so only https is accepted
+    private fun isValidImageLink(url: String): Boolean {
+        return url.length <= 2000 &&
+                url.startsWith("https://") &&
+                Patterns.WEB_URL.matcher(url).matches()
+    }
+
+    private fun showMessage(message: String) {
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+    }
+
+    companion object {
+        private const val KEY_IMAGE_URL = "image_url"
+    }
+}

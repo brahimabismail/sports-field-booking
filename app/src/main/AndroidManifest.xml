@@ -33,6 +33,12 @@
             android:name=".OwnerDashboardActivity"
             android:exported="false" />
         <activity
+            android:name=".AddFieldActivity"
+            android:exported="false" />
+        <activity
+            android:name=".EditFieldActivity"
+            android:exported="false" />
+        <activity
             android:name=".AdminDashboardActivity"
             android:exported="false" />
         <activity

@@ -1,15 +1,19 @@
 package dz.ubma.sportsbooking
 
+import android.content.DialogInterface
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import dz.ubma.sportsbooking.data.model.Field
 import dz.ubma.sportsbooking.data.repository.BookingRepository
 import dz.ubma.sportsbooking.data.repository.FieldRepository
 import dz.ubma.sportsbooking.ui.owner.OwnerDashboardViewModel
@@ -37,8 +41,8 @@ class OwnerDashboardActivity : ProtectedActivity() {
         viewModel = ViewModelProvider(this, factory)[OwnerDashboardViewModel::class.java]
 
         val adapter = OwnerFieldAdapter(
-            onEditClick = { comingSoon("Edit field") },
-            onDeleteClick = { comingSoon("Delete field") }
+            onEditClick = { field -> startActivity(EditFieldActivity.newIntent(this, field)) },
+            onDeleteClick = { field -> confirmDelete(field) }
         )
         val rvOwnerFields = findViewById<RecyclerView>(R.id.rvOwnerFields)
         rvOwnerFields.layoutManager = LinearLayoutManager(this)
@@ -51,7 +55,9 @@ class OwnerDashboardActivity : ProtectedActivity() {
         val layoutOwnerEmpty = findViewById<View>(R.id.layoutOwnerEmpty)
         layoutOwnerEmpty.visibility = View.GONE
 
-        findViewById<Button>(R.id.btnOwnerAddField).setOnClickListener { comingSoon("Add field") }
+        findViewById<Button>(R.id.btnOwnerAddField).setOnClickListener {
+            startActivity(Intent(this, AddFieldActivity::class.java))
+        }
         findViewById<Button>(R.id.btnOwnerLogout).setOnClickListener { confirmLogout() }
 
         val tvFieldsCount = findViewById<TextView>(R.id.tvOwnerFieldsCount)
@@ -70,6 +76,13 @@ class OwnerDashboardActivity : ProtectedActivity() {
         viewModel.error.observe(this) { error ->
             if (error != null) showMessage(error)
         }
+
+        viewModel.message.observe(this) { message ->
+            if (message != null) {
+                showMessage(message)
+                viewModel.messageShown()
+            }
+        }
     }
 
     override fun onStart() {
@@ -87,8 +100,19 @@ class OwnerDashboardActivity : ProtectedActivity() {
         viewModel.stopListening()
     }
 
-    private fun comingSoon(feature: String) {
-        showMessage("$feature is coming soon")
+    private fun confirmDelete(field: Field) {
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Delete field")
+            .setMessage("Delete \"${field.name}\"? This cannot be undone.")
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Delete") { _, _ -> viewModel.deleteField(field) }
+            .create()
+
+        dialog.setOnShowListener {
+            dialog.getButton(DialogInterface.BUTTON_POSITIVE)
+                .setTextColor(getColor(R.color.error_color))
+        }
+        dialog.show()
     }
 
     private fun showMessage(message: String) {

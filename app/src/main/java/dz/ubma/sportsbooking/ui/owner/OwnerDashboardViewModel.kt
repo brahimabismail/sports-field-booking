@@ -25,6 +25,10 @@ class OwnerDashboardViewModel(
     private val _error = MutableLiveData<String?>()
     val error: LiveData<String?> = _error
 
+    // Result of the last delete, shown once
+    private val _message = MutableLiveData<String?>()
+    val message: LiveData<String?> = _message
+
     private var fieldsListener: ListenerRegistration? = null
     private var bookingsListener: ListenerRegistration? = null
 
@@ -43,6 +47,21 @@ class OwnerDashboardViewModel(
         bookingsListener = bookingRepository.listenToOwnerBookings(ownerId) { bookings, error ->
             _bookingsCount.value = if (error != null) null else bookings?.size ?: 0
         }
+    }
+
+    // The realtime listener removes the field from the list by itself
+    fun deleteField(field: Field) {
+        fieldRepository.deleteField(field.id) { error ->
+            _message.value = if (error != null) {
+                "Could not delete the field. Please try again."
+            } else {
+                "Field deleted"
+            }
+        }
+    }
+
+    fun messageShown() {
+        _message.value = null
     }
 
     fun stopListening() {

@@ -52,6 +52,38 @@ class FieldRepository(
     }
 
 
+    /** Updates the editable information of a field. Owner and status never change here. */
+    fun updateField(
+        field: Field,
+        onResult: (Exception?) -> Unit
+    ) {
+        val changes = mapOf<String, Any>(
+            "name" to field.name,
+            "location" to field.location,
+            "price" to field.price,
+            "description" to field.description,
+            "imageUrl" to field.imageUrl,
+            "capacity" to field.capacity
+        )
+
+        firestore.collection("fields")
+            .document(field.id)
+            .update(changes)
+            .addOnSuccessListener { onResult(null) }
+            .addOnFailureListener { exception -> onResult(exception) }
+    }
+
+    fun deleteField(
+        fieldId: String,
+        onResult: (Exception?) -> Unit
+    ) {
+        firestore.collection("fields")
+            .document(fieldId)
+            .delete()
+            .addOnSuccessListener { onResult(null) }
+            .addOnFailureListener { exception -> onResult(exception) }
+    }
+
     /** Realtime list of the fields that belong to one owner, sorted by name. */
     fun listenToOwnerFields(
         ownerId: String,
