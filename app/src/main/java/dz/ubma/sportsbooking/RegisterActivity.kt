@@ -6,11 +6,13 @@ import android.os.Bundle
 import android.util.Patterns
 import android.widget.Button
 import android.widget.EditText
+import android.widget.RadioGroup
 import android.widget.TextView
 import android.widget.Toast
 import android.content.Intent
 import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.firestore.FirebaseFirestore
 
 class RegisterActivity : AppCompatActivity() {
@@ -22,6 +24,7 @@ class RegisterActivity : AppCompatActivity() {
     private lateinit var etEmail: EditText
     private lateinit var etPassword: EditText
     private lateinit var etConfirmPassword: EditText
+    private lateinit var rgAccountType: RadioGroup
     private lateinit var btnRegister: Button
     private val TAG = "REGISTER_FLOW"
     private var startTime = 0L
@@ -38,6 +41,8 @@ class RegisterActivity : AppCompatActivity() {
         etEmail = findViewById(R.id.etEmail)
         etPassword = findViewById(R.id.etPassword)
         etConfirmPassword = findViewById(R.id.etConfirmPassword)
+
+        rgAccountType = findViewById(R.id.rgAccountType)
 
         // Show/hide password icons (hidden by default)
         etPassword.setupPasswordToggle()
@@ -61,6 +66,14 @@ class RegisterActivity : AppCompatActivity() {
         val email = etEmail.text.toString().trim()
         val password = etPassword.text.toString()
         val confirmPassword = etConfirmPassword.text.toString()
+
+        // Only "user" or "owner" can be chosen here. Admin is never offered,
+        // and the Firestore rules reject it as well.
+        val role = if (rgAccountType.checkedRadioButtonId == R.id.rbOwner) {
+            "owner"
+        } else {
+            "user"
+        }
 
         // Validate inputs
 
@@ -116,8 +129,10 @@ class RegisterActivity : AppCompatActivity() {
                     val user = hashMapOf(
                         "uid" to userId,
                         "fullName" to name,
-                        "email" to email,
-                        "role" to "user",
+                        // Firebase may normalize the address (e.g. to lowercase), and the
+                        // rules compare this value with the one in the login token.
+                        "email" to (firebaseUser.email ?: email),
+                        "role" to role,
                         "createdAt" to System.currentTimeMillis()
                     )
                     Log.d(TAG, "Sending Firestore request")
@@ -151,9 +166,7 @@ class RegisterActivity : AppCompatActivity() {
                         .addOnFailureListener { exception ->
                             Log.e(TAG, "Firestore FAILED", exception)
 
-                            showError(
-                                "Profile saving failed: ${exception.message}"
-                            )
+                            undoAccountCreation(firebaseUser)
                         }
 
                 } else {
@@ -165,6 +178,23 @@ class RegisterActivity : AppCompatActivity() {
                     showError("Registration failed: $errorMessage")
                 }
             }
+    }
+
+    // The login account exists but its profile was not saved. Remove the account
+    // so the user can register again with the same email.
+    private fun undoAccountCreation(firebaseUser: FirebaseUser) {
+        firebaseUser.delete().addOnCompleteListener { task ->
+            if (task.isSuccessful) {
+                showError("Registration failed. Please try again.")
+            } else {
+                Log.e(TAG, "Could not remove incomplete account", task.exception)
+                auth.signOut()
+                showError(
+                    "Your profile could not be saved, and this email may already be in use. " +
+                            "Please contact support."
+                )
+            }
+        }
     }
 
     // CHANGE 3: helper that opens LoginActivity and reuses it if it is already
