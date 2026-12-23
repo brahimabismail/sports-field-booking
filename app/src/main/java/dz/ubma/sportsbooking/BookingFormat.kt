@@ -1,5 +1,7 @@
 package dz.ubma.sportsbooking
 
+import dz.ubma.sportsbooking.data.model.Booking
+import dz.ubma.sportsbooking.data.model.BookingStatus
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
@@ -20,5 +22,15 @@ object BookingFormat {
         LocalDate.parse(isoDate).format(dateFormatter)
     } catch (e: DateTimeParseException) {
         isoDate
+    }
+
+    /** "25 December 2026  |  18:00 - 20:00" */
+    fun dateTime(booking: Booking): String =
+        "${date(booking.bookingDate)}  |  ${booking.startTime} - ${booking.endTime}"
+
+    fun statusColor(status: String): Int = when (status) {
+        BookingStatus.PENDING -> R.color.color_primary
+        BookingStatus.CONFIRMED -> R.color.success_color
+        else -> R.color.error_color
     }
 }

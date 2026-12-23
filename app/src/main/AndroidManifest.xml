@@ -33,6 +33,9 @@
             android:name=".OwnerDashboardActivity"
             android:exported="false" />
         <activity
+            android:name=".OwnerBookingsActivity"
+            android:exported="false" />
+        <activity
             android:name=".AddFieldActivity"
             android:exported="false" />
         <activity

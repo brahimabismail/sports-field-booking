@@ -6,6 +6,13 @@ import com.google.firebase.firestore.ListenerRegistration
 import dz.ubma.sportsbooking.data.model.Booking
 import dz.ubma.sportsbooking.data.model.BookingStatus
 
+/** Result of an attempt to accept a booking. */
+enum class AcceptResult {
+    ACCEPTED,
+    HOURS_TAKEN,
+    NOT_PENDING
+}
+
 class BookingRepository(
     private val firestore: FirebaseFirestore
 ) {
@@ -141,6 +148,71 @@ class BookingRepository(
                 onResult(hours, null)
             }
     }
+
+    /**
+     * Accepts a pending request and books its hours, all or nothing.
+     * Each booked hour is one document in "bookingSlots" whose id contains the field,
+     * the date and the hour, so the same hour can never be booked twice.
+     */
+    fun acceptBooking(
+        bookingId: String,
+        onResult: (AcceptResult?, Exception?) -> Unit
+    ) {
+        val bookingRef = bookingsCollection.document(bookingId)
+
+        firestore.runTransaction<AcceptResult> { transaction ->
+
+            // A transaction must do all its reads before its writes
+            val booking = transaction.get(bookingRef).toObject(Booking::class.java)
+
+            if (booking == null || booking.status != BookingStatus.PENDING) {
+                return@runTransaction AcceptResult.NOT_PENDING
+            }
+
+            val hours = booking.startHour until booking.startHour + booking.durationHours
+            val slots = hours.associateWith { hour ->
+                firestore.collection("bookingSlots")
+                    .document("${booking.fieldId}_${booking.bookingDate}_$hour")
+            }
+
+            if (slots.values.any { transaction.get(it).exists() }) {
+                return@runTransaction AcceptResult.HOURS_TAKEN
+            }
+
+            transaction.update(bookingRef, statusChange(BookingStatus.CONFIRMED))
+
+            slots.forEach { (hour, slotRef) ->
+                transaction.set(
+                    slotRef,
+                    hashMapOf<String, Any>(
+                        "bookingId" to bookingId,
+                        "fieldId" to booking.fieldId,
+                        "bookingDate" to booking.bookingDate,
+                        "hour" to hour
+                    )
+                )
+            }
+
+            AcceptResult.ACCEPTED
+        }
+            .addOnSuccessListener { result -> onResult(result, null) }
+            .addOnFailureListener { exception -> onResult(null, exception) }
+    }
+
+    fun rejectBooking(
+        bookingId: String,
+        onResult: (Exception?) -> Unit
+    ) {
+        bookingsCollection.document(bookingId)
+            .update(statusChange(BookingStatus.REJECTED))
+            .addOnSuccessListener { onResult(null) }
+            .addOnFailureListener { exception -> onResult(exception) }
+    }
+
+    private fun statusChange(status: String): Map<String, Any> = mapOf(
+        "status" to status,
+        "updatedAt" to FieldValue.serverTimestamp()
+    )
 
     // 3. Listen to an owner's booking requests
     fun listenToOwnerBookings(

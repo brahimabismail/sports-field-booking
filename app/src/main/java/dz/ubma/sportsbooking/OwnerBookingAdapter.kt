@@ -1,0 +1,70 @@
+package dz.ubma.sportsbooking
+
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.TextView
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.ListAdapter
+import androidx.recyclerview.widget.RecyclerView
+import dz.ubma.sportsbooking.data.model.Booking
+import dz.ubma.sportsbooking.data.model.BookingStatus
+
+/** Booking requests received by a field owner. */
+class OwnerBookingAdapter(
+    private val onAcceptClick: (Booking) -> Unit,
+    private val onRejectClick: (Booking) -> Unit
+) : ListAdapter<Booking, OwnerBookingAdapter.OwnerBookingViewHolder>(DIFF) {
+
+    class OwnerBookingViewHolder(view: View) : RecyclerView.ViewHolder(view) {
+        val tvCustomer: TextView = view.findViewById(R.id.tvOwnerBookingCustomerName)
+        val tvEmail: TextView = view.findViewById(R.id.tvOwnerBookingCustomerEmail)
+        val tvField: TextView = view.findViewById(R.id.tvOwnerBookingFieldName)
+        val tvDateTime: TextView = view.findViewById(R.id.tvOwnerBookingDateTime)
+        val tvDuration: TextView = view.findViewById(R.id.tvOwnerBookingDuration)
+        val tvPrice: TextView = view.findViewById(R.id.tvOwnerBookingPrice)
+        val tvStatus: TextView = view.findViewById(R.id.tvOwnerBookingStatus)
+        val layoutActions: View = view.findViewById(R.id.layoutOwnerBookingActions)
+        val btnAccept: Button = view.findViewById(R.id.btnAcceptOwnerBooking)
+        val btnReject: Button = view.findViewById(R.id.btnRejectOwnerBooking)
+    }
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): OwnerBookingViewHolder {
+        val view = LayoutInflater.from(parent.context)
+            .inflate(R.layout.item_owner_booking, parent, false)
+        return OwnerBookingViewHolder(view)
+    }
+
+    override fun onBindViewHolder(holder: OwnerBookingViewHolder, position: Int) {
+        val booking = getItem(position)
+
+        holder.tvCustomer.text = booking.customerName
+        holder.tvEmail.text = booking.customerEmail
+        holder.tvField.text = booking.fieldName
+        holder.tvDateTime.text = BookingFormat.dateTime(booking)
+        holder.tvDuration.text = "Duration: ${BookingFormat.duration(booking.durationHours)}"
+        holder.tvPrice.text = "${booking.totalPrice} DA"
+
+        holder.tvStatus.text = booking.status
+        holder.tvStatus.setTextColor(
+            holder.itemView.context.getColor(BookingFormat.statusColor(booking.status))
+        )
+
+        // Only a pending request can be answered
+        holder.layoutActions.visibility =
+            if (booking.status == BookingStatus.PENDING) View.VISIBLE else View.GONE
+        holder.btnAccept.setOnClickListener { onAcceptClick(booking) }
+        holder.btnReject.setOnClickListener { onRejectClick(booking) }
+    }
+
+    companion object {
+        private val DIFF = object : DiffUtil.ItemCallback<Booking>() {
+            override fun areItemsTheSame(oldItem: Booking, newItem: Booking) =
+                oldItem.id == newItem.id
+
+            override fun areContentsTheSame(oldItem: Booking, newItem: Booking) =
+                oldItem == newItem
+        }
+    }
+}

@@ -58,6 +58,14 @@ class OwnerDashboardActivity : ProtectedActivity() {
         findViewById<Button>(R.id.btnOwnerAddField).setOnClickListener {
             startActivity(Intent(this, AddFieldActivity::class.java))
         }
+
+        val btnBookings = findViewById<Button>(R.id.btnOwnerManageBookings)
+        val openBookings = View.OnClickListener {
+            startActivity(Intent(this, OwnerBookingsActivity::class.java))
+        }
+        btnBookings.setOnClickListener(openBookings)
+        findViewById<View>(R.id.cardOwnerBookings).setOnClickListener(openBookings)
+
         findViewById<Button>(R.id.btnOwnerLogout).setOnClickListener { confirmLogout() }
 
         val tvFieldsCount = findViewById<TextView>(R.id.tvOwnerFieldsCount)
@@ -71,6 +79,11 @@ class OwnerDashboardActivity : ProtectedActivity() {
 
         viewModel.bookingsCount.observe(this) { count ->
             tvBookingsCount.text = count?.toString() ?: "–"
+        }
+
+        viewModel.pendingCount.observe(this) { count ->
+            btnBookings.text =
+                if (count > 0) "MANAGE BOOKINGS ($count PENDING)" else "MANAGE BOOKINGS"
         }
 
         viewModel.error.observe(this) { error ->

@@ -5,6 +5,7 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.google.firebase.firestore.ListenerRegistration
+import dz.ubma.sportsbooking.data.model.BookingStatus
 import dz.ubma.sportsbooking.data.model.Field
 import dz.ubma.sportsbooking.data.repository.BookingRepository
 import dz.ubma.sportsbooking.data.repository.FieldRepository
@@ -21,6 +22,9 @@ class OwnerDashboardViewModel(
     // null = the number could not be loaded
     private val _bookingsCount = MutableLiveData<Int?>()
     val bookingsCount: LiveData<Int?> = _bookingsCount
+
+    private val _pendingCount = MutableLiveData<Int>()
+    val pendingCount: LiveData<Int> = _pendingCount
 
     private val _error = MutableLiveData<String?>()
     val error: LiveData<String?> = _error
@@ -46,6 +50,8 @@ class OwnerDashboardViewModel(
 
         bookingsListener = bookingRepository.listenToOwnerBookings(ownerId) { bookings, error ->
             _bookingsCount.value = if (error != null) null else bookings?.size ?: 0
+            _pendingCount.value =
+                bookings.orEmpty().count { it.status == BookingStatus.PENDING }
         }
     }
 
