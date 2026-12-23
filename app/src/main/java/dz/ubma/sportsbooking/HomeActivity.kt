@@ -17,6 +17,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import dz.ubma.sportsbooking.data.model.Field
+import dz.ubma.sportsbooking.data.repository.UserRepository
 
 class HomeActivity : ProtectedActivity() {
 
@@ -81,7 +82,7 @@ class HomeActivity : ProtectedActivity() {
 
         // Bottom navigation (Home is the current screen)
         findViewById<View>(R.id.navBookings).setOnClickListener { openMyBookings() }
-        findViewById<View>(R.id.navProfile).setOnClickListener { comingSoon("Profile") }
+        findViewById<View>(R.id.navProfile).setOnClickListener { openProfile() }
         findViewById<View>(R.id.navSettings).setOnClickListener { comingSoon("Settings") }
 
         // Back button: close the drawer first, otherwise normal behavior
@@ -109,7 +110,7 @@ class HomeActivity : ProtectedActivity() {
         drawerItem(R.id.drawerHome) { /* already on Home: just close the drawer */ }
         drawerItem(R.id.drawerFields) { openFields() }
         drawerItem(R.id.drawerBookings) { openMyBookings() }
-        drawerItem(R.id.drawerProfile) { comingSoon("Profile") }
+        drawerItem(R.id.drawerProfile) { openProfile() }
         drawerItem(R.id.drawerSettings) { comingSoon("Settings") }
 
         // Logout: reuses the single logout flow of ProtectedActivity
@@ -127,6 +128,7 @@ class HomeActivity : ProtectedActivity() {
         super.onStart()
         if (::adapter.isInitialized) {
             startListeningFields()
+            showUserName()
         }
     }
 
@@ -181,6 +183,21 @@ class HomeActivity : ProtectedActivity() {
             intent.putExtra("search", search)
         }
         startActivity(intent)
+    }
+
+    // Loaded each time Home is shown, so a changed name appears immediately
+    private fun showUserName() {
+        val userId = FirebaseAuth.getInstance().currentUser?.uid ?: return
+
+        UserRepository(db).getFullName(userId) { name, _ ->
+            if (!name.isNullOrBlank()) {
+                findViewById<TextView>(R.id.tvUserName).text = "Welcome, $name"
+            }
+        }
+    }
+
+    private fun openProfile() {
+        startActivity(Intent(this, ProfileActivity::class.java))
     }
 
     private fun openMyBookings() {

@@ -66,6 +66,9 @@ class OwnerDashboardActivity : ProtectedActivity() {
         btnBookings.setOnClickListener(openBookings)
         findViewById<View>(R.id.cardOwnerBookings).setOnClickListener(openBookings)
 
+        findViewById<View>(R.id.btnOwnerProfile).setOnClickListener {
+            startActivity(Intent(this, ProfileActivity::class.java))
+        }
         findViewById<Button>(R.id.btnOwnerLogout).setOnClickListener { confirmLogout() }
 
         val tvFieldsCount = findViewById<TextView>(R.id.tvOwnerFieldsCount)
