@@ -22,4 +22,19 @@ class UserRepository(
                 onResult(null, exception)
             }
     }
+
+    fun getFullName(
+        userId: String,
+        onResult: (String?, Exception?) -> Unit
+    ) {
+        firestore.collection("users")
+            .document(userId)
+            .get()
+            .addOnSuccessListener { document ->
+                onResult(document.getString("fullName"), null)
+            }
+            .addOnFailureListener { exception ->
+                onResult(null, exception)
+            }
+    }
 }

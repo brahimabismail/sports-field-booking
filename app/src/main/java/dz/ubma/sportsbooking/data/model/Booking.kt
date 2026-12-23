@@ -9,16 +9,27 @@ data class Booking(
     @DocumentId
     var id: String = "",
 
-    // Booking participants
+    // Field (copied, so the lists do not need a second request)
     var fieldId: String = "",
     var fieldName: String = "",
+    var fieldLocation: String = "",
+    var fieldImageUrl: String = "",
+
+    // Booking participants
     var userId: String = "",
     var ownerId: String = "",
+    var customerName: String = "",
+    var customerEmail: String = "",
 
-    // Booking date and time
+    // Booking date and time (whole hours)
     var bookingDate: String = "",
     var startTime: String = "",
     var endTime: String = "",
+    var startHour: Long = 0,
+    var durationHours: Long = 0,
+
+    // Price of the whole booking, in DA
+    var totalPrice: Long = 0,
 
     // Booking status
     var status: String = BookingStatus.PENDING,

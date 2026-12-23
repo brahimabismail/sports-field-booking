@@ -51,9 +51,8 @@ class HomeActivity : ProtectedActivity() {
         tvHomeFieldsEmpty = findViewById(R.id.tvHomeFieldsEmpty)
 
         // Fields list
-        adapter = HomeFieldAdapter {
-            // Next phase: open the details / booking screen of this field
-            openFields()
+        adapter = HomeFieldAdapter { field ->
+            startActivity(FieldDetailsActivity.newIntent(this, field))
         }
         rvHomeFields.layoutManager = LinearLayoutManager(this)
         rvHomeFields.adapter = adapter

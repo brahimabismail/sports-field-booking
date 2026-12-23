@@ -1,5 +1,7 @@
 package dz.ubma.sportsbooking
 
+import dz.ubma.sportsbooking.data.model.Field
+
 class AddFieldActivity : FieldFormActivity() {
 
     override val savedMessage = "Field added successfully!"
@@ -11,6 +13,8 @@ class AddFieldActivity : FieldFormActivity() {
         etLocation = findViewById(R.id.etFieldLocation)
         etCapacity = findViewById(R.id.etFieldCapacity)
         etPrice = findViewById(R.id.etFieldPrice)
+        etOpenHour = findViewById(R.id.etFieldOpenHour)
+        etCloseHour = findViewById(R.id.etFieldCloseHour)
         etDescription = findViewById(R.id.etFieldDescription)
         ivPreview = findViewById(R.id.ivFieldPreview)
         btnImage = findViewById(R.id.btnSelectImage)
@@ -18,6 +22,11 @@ class AddFieldActivity : FieldFormActivity() {
     }
 
     override fun fieldId() = ""
+
+    override fun fillForm() {
+        etOpenHour.setText(Field.DEFAULT_OPEN_HOUR.toString())
+        etCloseHour.setText(Field.DEFAULT_CLOSE_HOUR.toString())
+    }
 
     // The dark "add image" panel covers the photo: hide it once there is one.
     // It stays clickable, so the link can still be changed.

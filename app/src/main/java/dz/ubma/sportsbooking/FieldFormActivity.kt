@@ -30,6 +30,8 @@ abstract class FieldFormActivity : ProtectedActivity() {
     protected lateinit var etLocation: EditText
     protected lateinit var etCapacity: EditText
     protected lateinit var etPrice: EditText
+    protected lateinit var etOpenHour: EditText
+    protected lateinit var etCloseHour: EditText
     protected lateinit var etDescription: EditText
     protected lateinit var ivPreview: ImageView
     protected lateinit var btnImage: View
@@ -124,6 +126,8 @@ abstract class FieldFormActivity : ProtectedActivity() {
         val location = etLocation.text.toString().trim()
         val capacity = etCapacity.text.toString().trim().toLongOrNull() ?: 0
         val price = etPrice.text.toString().trim().toLongOrNull() ?: 0
+        val openHour = etOpenHour.text.toString().trim().toLongOrNull() ?: -1
+        val closeHour = etCloseHour.text.toString().trim().toLongOrNull() ?: -1
         val description = etDescription.text.toString().trim()
 
         // The length limits are the same as in firestore.rules
@@ -134,6 +138,9 @@ abstract class FieldFormActivity : ProtectedActivity() {
             location.length > 200 -> showInputError(etLocation, "Maximum 200 characters")
             capacity !in 1..11 -> showInputError(etCapacity, "Enter a number from 1 to 11")
             price <= 0 -> showInputError(etPrice, "Enter a valid price")
+            openHour !in 0..23 -> showInputError(etOpenHour, "From 0 to 23")
+            closeHour !in 1..24 -> showInputError(etCloseHour, "From 1 to 24")
+            closeHour <= openHour -> showInputError(etCloseHour, "Must be after opening")
             description.length > 2000 -> showInputError(etDescription, "Maximum 2000 characters")
 
             else -> return Field(
@@ -143,7 +150,9 @@ abstract class FieldFormActivity : ProtectedActivity() {
                 price = price,
                 description = description,
                 imageUrl = imageUrl,
-                capacity = capacity
+                capacity = capacity,
+                openHour = openHour,
+                closeHour = closeHour
             )
         }
         return null

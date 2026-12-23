@@ -31,7 +31,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="25dp"
             android:gravity="center"
-            android:text="Booking Confirmed!"
+            android:text="Booking Request Sent!"
             android:textColor="@color/text_primary"
             android:textSize="27sp"
             android:textStyle="bold" />
@@ -41,7 +41,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
             android:gravity="center"
-            android:text="Your football field has been successfully booked."
+            android:text="The field owner will accept or reject your request."
             android:textColor="@color/text_secondary"
             android:textSize="14sp" />
 
@@ -201,7 +201,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="TOTAL PAID"
+                    android:text="TOTAL PRICE"
                     android:textColor="@color/text_primary"
                     android:textSize="15sp"
                     android:textStyle="bold" />

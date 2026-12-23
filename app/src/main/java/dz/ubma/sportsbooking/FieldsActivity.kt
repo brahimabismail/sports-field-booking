@@ -13,7 +13,6 @@ import android.widget.TextView
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.firebase.firestore.FirebaseFirestore
-import android.content.Intent
 import dz.ubma.sportsbooking.data.model.Field
 import androidx.lifecycle.ViewModelProvider
 import dz.ubma.sportsbooking.ui.fields.FieldsViewModel
@@ -76,18 +75,7 @@ class FieldsActivity : ProtectedActivity() {
 
         // List
         adapter = FieldAdapter { field ->
-
-            val intent = Intent(this, FieldDetailsActivity::class.java).apply {
-                putExtra("field_id", field.id)
-                putExtra("field_name", field.name)
-                putExtra("field_location", field.location)
-                putExtra("field_capacity", field.capacity)
-                putExtra("field_price", field.price)
-                putExtra("field_description", field.description)
-                putExtra("field_image", field.imageUrl)
-            }
-
-            startActivity(intent)
+            startActivity(FieldDetailsActivity.newIntent(this, field))
         }
         rvFields.layoutManager = LinearLayoutManager(this)
         rvFields.adapter = adapter

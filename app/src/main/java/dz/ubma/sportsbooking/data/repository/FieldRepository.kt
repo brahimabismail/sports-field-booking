@@ -37,6 +37,8 @@ class FieldRepository(
             "description" to field.description,
             "imageUrl" to field.imageUrl,
             "capacity" to field.capacity,
+            "openHour" to field.openHour,
+            "closeHour" to field.closeHour,
             "ownerId" to ownerId,
             "status" to "active"
         )
@@ -63,7 +65,9 @@ class FieldRepository(
             "price" to field.price,
             "description" to field.description,
             "imageUrl" to field.imageUrl,
-            "capacity" to field.capacity
+            "capacity" to field.capacity,
+            "openHour" to field.openHour,
+            "closeHour" to field.closeHour
         )
 
         firestore.collection("fields")

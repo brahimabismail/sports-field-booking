@@ -27,7 +27,76 @@ service cloud.firestore {
           && data.price is int && data.price > 0
           && data.capacity is int && data.capacity > 0
           && data.description is string && data.description.size() <= 2000
-          && data.imageUrl is string && data.imageUrl.size() <= 2000;
+          && data.imageUrl is string && data.imageUrl.size() <= 2000
+          && openHour(data) is int && openHour(data) >= 0
+          && closeHour(data) is int && closeHour(data) <= 24
+          && openHour(data) < closeHour(data);
+    }
+
+    // Fields created before working hours existed are open from 8 to 23.
+    function openHour(field) {
+      return field.get("openHour", 8);
+    }
+
+    function closeHour(field) {
+      return field.get("closeHour", 23);
+    }
+
+    // 8 -> "08:00"
+    function hourText(hour) {
+      return hour < 10 ? "0" + string(hour) + ":00" : string(hour) + ":00";
+    }
+
+    // One document per booked hour: {fieldId}_{date}_{hour}
+    function slotId(booking, offset) {
+      return booking.fieldId + "_" + booking.bookingDate + "_"
+          + string(booking.startHour + offset);
+    }
+
+    function slotFree(booking, offset) {
+      return booking.durationHours <= offset
+          || !exists(/databases/$(database)/documents/bookingSlots/$(slotId(booking, offset)));
+    }
+
+    // True if, after this write, the hour belongs to the booking.
+    function slotHeld(booking, bookingId, offset) {
+      return booking.durationHours <= offset
+          || getAfter(/databases/$(database)/documents/bookingSlots/$(slotId(booking, offset)))
+               .data.bookingId == bookingId;
+    }
+
+    // True if, after this write, the hour is free again.
+    function slotReleased(booking, offset) {
+      return booking.durationHours <= offset
+          || !existsAfter(/databases/$(database)/documents/bookingSlots/$(slotId(booking, offset)));
+    }
+
+    function validBooking(data) {
+      let field = get(/databases/$(database)/documents/fields/$(data.fieldId)).data;
+      return data.ownerId == field.ownerId
+          && data.ownerId != request.auth.uid
+          && data.fieldName == field.name
+          && data.fieldLocation == field.location
+          && data.fieldImageUrl == field.imageUrl
+          && data.bookingDate is string
+          && data.bookingDate.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")
+          && data.startHour is int
+          && data.durationHours is int
+          && data.durationHours >= 1 && data.durationHours <= 3
+          && data.startHour >= openHour(field)
+          && data.startHour + data.durationHours <= closeHour(field)
+          && data.startTime == hourText(data.startHour)
+          && data.endTime == hourText(data.startHour + data.durationHours)
+          && data.totalPrice == field.price * data.durationHours;
+    }
+
+    // Only the status changes, together with the time of the change.
+    function statusChange(oldStatus, newStatus) {
+      return resource.data.status == oldStatus
+          && request.resource.data.status == newStatus
+          && request.resource.data.updatedAt == request.time
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(["status", "updatedAt"]);
     }
 
     // ---------- Users ----------
@@ -74,7 +143,8 @@ service cloud.firestore {
       allow create: if isOwner()
                     && request.resource.data.keys().hasOnly(
                          ["name", "location", "price", "description",
-                          "imageUrl", "capacity", "ownerId", "status"])
+                          "imageUrl", "capacity", "openHour", "closeHour",
+                          "ownerId", "status"])
                     && request.resource.data.ownerId == request.auth.uid
                     && request.resource.data.status == "active"
                     && validField(request.resource.data);
@@ -84,7 +154,7 @@ service cloud.firestore {
                     && resource.data.get("ownerId", "") == request.auth.uid
                     && request.resource.data.diff(resource.data).affectedKeys()
                          .hasOnly(["name", "location", "price", "description",
-                                   "imageUrl", "capacity"])
+                                   "imageUrl", "capacity", "openHour", "closeHour"])
                     && validField(request.resource.data);
 
       allow delete: if isOwner()
@@ -100,8 +170,82 @@ service cloud.firestore {
                       || resource.data.ownerId == request.auth.uid
                       || isAdmin());
 
-      // Closed until the booking flow adds double-booking protection.
-      allow write: if false;
+      // A customer sends a request for hours that are still free.
+      allow create: if signedIn()
+                    && request.resource.data.keys().hasOnly(
+                         ["fieldId", "fieldName", "fieldLocation", "fieldImageUrl",
+                          "userId", "ownerId", "customerName", "customerEmail",
+                          "bookingDate", "startTime", "endTime", "startHour",
+                          "durationHours", "totalPrice", "status",
+                          "createdAt", "updatedAt"])
+                    && request.resource.data.userId == request.auth.uid
+                    && request.resource.data.customerEmail == request.auth.token.email
+                    && request.resource.data.customerName ==
+                         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.fullName
+                    && request.resource.data.status == "PENDING"
+                    && request.resource.data.createdAt == request.time
+                    && request.resource.data.updatedAt == request.time
+                    && validBooking(request.resource.data)
+                    && slotFree(request.resource.data, 0)
+                    && slotFree(request.resource.data, 1)
+                    && slotFree(request.resource.data, 2);
+
+      // The owner accepts: only together with the slots of every booked hour.
+      allow update: if signedIn()
+                    && resource.data.ownerId == request.auth.uid
+                    && statusChange("PENDING", "CONFIRMED")
+                    && slotHeld(resource.data, bookingId, 0)
+                    && slotHeld(resource.data, bookingId, 1)
+                    && slotHeld(resource.data, bookingId, 2);
+
+      // The owner rejects.
+      allow update: if signedIn()
+                    && resource.data.ownerId == request.auth.uid
+                    && statusChange("PENDING", "REJECTED");
+
+      // The customer cancels a request, or an accepted booking (frees its hours).
+      allow update: if signedIn()
+                    && resource.data.userId == request.auth.uid
+                    && statusChange("PENDING", "CANCELLED");
+
+      allow update: if signedIn()
+                    && resource.data.userId == request.auth.uid
+                    && statusChange("CONFIRMED", "CANCELLED")
+                    && slotReleased(resource.data, 0)
+                    && slotReleased(resource.data, 1)
+                    && slotReleased(resource.data, 2);
+
+      allow delete: if false;
+    }
+
+    // ---------- Booked hours ----------
+
+    // An existing slot can never be overwritten (no "update"), so two bookings
+    // cannot hold the same hour of the same field.
+    match /bookingSlots/{slot} {
+      // Contains no customer information.
+      allow read: if signedIn();
+
+      allow create: if signedIn() && validSlot(request.resource.data);
+
+      allow delete: if signedIn()
+                    && getAfter(/databases/$(database)/documents/bookings/$(resource.data.bookingId))
+                         .data.userId == request.auth.uid
+                    && getAfter(/databases/$(database)/documents/bookings/$(resource.data.bookingId))
+                         .data.status == "CANCELLED";
+
+      function validSlot(data) {
+        let booking = getAfter(/databases/$(database)/documents/bookings/$(data.bookingId)).data;
+        return data.keys().hasOnly(["bookingId", "fieldId", "bookingDate", "hour"])
+            && booking.ownerId == request.auth.uid
+            && booking.status == "CONFIRMED"
+            && data.fieldId == booking.fieldId
+            && data.bookingDate == booking.bookingDate
+            && data.hour is int
+            && data.hour >= booking.startHour
+            && data.hour < booking.startHour + booking.durationHours
+            && slot == data.fieldId + "_" + data.bookingDate + "_" + string(data.hour);
+      }
     }
 
     // Everything else is denied.

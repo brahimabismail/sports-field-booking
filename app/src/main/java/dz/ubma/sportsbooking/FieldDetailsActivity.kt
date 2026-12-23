@@ -1,12 +1,16 @@
 package dz.ubma.sportsbooking
 
+import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import android.widget.Button
 import android.widget.TextView
 import android.widget.ImageView
+import android.widget.Toast
 import com.bumptech.glide.Glide
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
+import dz.ubma.sportsbooking.data.model.Field
 
 class FieldDetailsActivity : ProtectedActivity() {
 
@@ -28,36 +32,44 @@ class FieldDetailsActivity : ProtectedActivity() {
         val btnBookNow = findViewById<Button>(R.id.btnBookNow)
 
         // Receive field information
-        val name = intent.getStringExtra("field_name") ?: "Football Field"
-        val location = intent.getStringExtra("field_location") ?: "Unknown location"
-        val capacity = intent.getLongExtra("field_capacity", 5L)
-        val price = intent.getLongExtra("field_price", 3000L)
-        val description = intent.getStringExtra("field_description")
-            ?: "A modern football field with excellent facilities."
-        val imageUrl = intent.getStringExtra("field_image") ?: ""
+        val field = intent.getField()
 
         val green = ColorDrawable(getColor(R.color.background_elevated))
 
         Glide.with(this)
-            .load(imageUrl.ifBlank { null })
+            .load(field.imageUrl.ifBlank { null })
             .placeholder(green)
             .error(green)
             .centerCrop()
             .into(ivFieldImage)
 
         // Display field information
-        tvFieldName.text = name
-        tvFieldLocation.text = "📍 $location"
-        tvFieldType.text = "Players: $capacity vs $capacity"
-        tvFieldPrice.text = "$price DA"
-        tvFieldDescription.text = description
+        tvFieldName.text = field.name
+        tvFieldLocation.text = "📍 ${field.location}"
+        tvFieldType.text = "Players: ${field.capacity} vs ${field.capacity}"
+        tvFieldPrice.text = "${field.price} DA"
+        tvFieldDescription.text = field.description.ifBlank { "No description." }
 
         btnBack.setOnClickListener {
             finish()
         }
 
         btnBookNow.setOnClickListener {
-            // Booking screen will be connected later
+            if (field.ownerId.isBlank()) {
+                // Old sample fields have no owner who could accept the request
+                Toast.makeText(
+                    this,
+                    "This field cannot be booked online yet.",
+                    Toast.LENGTH_LONG
+                ).show()
+            } else {
+                startActivity(Intent(this, BookingActivity::class.java).putField(field))
+            }
         }
+    }
+
+    companion object {
+        fun newIntent(context: Context, field: Field): Intent =
+            Intent(context, FieldDetailsActivity::class.java).putField(field)
     }
 }

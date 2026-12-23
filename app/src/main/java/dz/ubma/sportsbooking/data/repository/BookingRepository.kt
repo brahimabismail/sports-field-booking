@@ -1,6 +1,6 @@
 package dz.ubma.sportsbooking.data.repository
 
-import com.google.firebase.Timestamp
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import dz.ubma.sportsbooking.data.model.Booking
@@ -36,7 +36,8 @@ class BookingRepository(
 
         // Validate date and time formats
         val datePattern = Regex("""\d{4}-\d{2}-\d{2}""")
-        val timePattern = Regex("""([01]\d|2[0-3]):[0-5]\d""")
+        // 24:00 = a booking that ends at midnight
+        val timePattern = Regex("""(([01]\d|2[0-3]):[0-5]\d)|24:00""")
 
         if (!datePattern.matches(booking.bookingDate)) {
             onResult(null, IllegalArgumentException(
@@ -59,11 +60,25 @@ class BookingRepository(
         // Generate a unique booking document
         val bookingRef = bookingsCollection.document()
 
-        val newBooking = booking.copy(
-            id = bookingRef.id,
-            status = BookingStatus.PENDING,
-            createdAt = null,
-            updatedAt = Timestamp.now()
+        // The keys and values are checked by firestore.rules
+        val newBooking = hashMapOf<String, Any>(
+            "fieldId" to booking.fieldId,
+            "fieldName" to booking.fieldName,
+            "fieldLocation" to booking.fieldLocation,
+            "fieldImageUrl" to booking.fieldImageUrl,
+            "userId" to booking.userId,
+            "ownerId" to booking.ownerId,
+            "customerName" to booking.customerName,
+            "customerEmail" to booking.customerEmail,
+            "bookingDate" to booking.bookingDate,
+            "startTime" to booking.startTime,
+            "endTime" to booking.endTime,
+            "startHour" to booking.startHour,
+            "durationHours" to booking.durationHours,
+            "totalPrice" to booking.totalPrice,
+            "status" to BookingStatus.PENDING,
+            "createdAt" to FieldValue.serverTimestamp(),
+            "updatedAt" to FieldValue.serverTimestamp()
         )
 
         // Save request in Firestore
@@ -96,6 +111,34 @@ class BookingRepository(
                     .orEmpty()
 
                 onResult(bookings, null)
+            }
+    }
+
+    /**
+     * Hours of one day that are already booked (accepted by the owner).
+     * Each one is a document in "bookingSlots", without any customer information.
+     */
+    fun listenToTakenHours(
+        fieldId: String,
+        bookingDate: String,
+        onResult: (Set<Int>?, Exception?) -> Unit
+    ): ListenerRegistration {
+
+        return firestore.collection("bookingSlots")
+            .whereEqualTo("fieldId", fieldId)
+            .whereEqualTo("bookingDate", bookingDate)
+            .addSnapshotListener { snapshot, error ->
+
+                if (error != null) {
+                    onResult(null, error)
+                    return@addSnapshotListener
+                }
+
+                val hours = snapshot?.documents.orEmpty()
+                    .mapNotNull { it.getLong("hour")?.toInt() }
+                    .toSet()
+
+                onResult(hours, null)
             }
     }
 
