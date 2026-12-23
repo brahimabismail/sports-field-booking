@@ -4,7 +4,7 @@ import dz.ubma.sportsbooking.data.model.Field
 
 class AddFieldActivity : FieldFormActivity() {
 
-    override val savedMessage = "Field added successfully!"
+    override val savedMessage = "Field sent! It will be visible after approval."
 
     override fun bindViews() {
         setContentView(R.layout.activity_add_field)

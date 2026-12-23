@@ -17,6 +17,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import dz.ubma.sportsbooking.data.model.Field
+import dz.ubma.sportsbooking.data.model.isVisible
 import dz.ubma.sportsbooking.data.repository.UserRepository
 
 class HomeActivity : ProtectedActivity() {
@@ -24,7 +25,7 @@ class HomeActivity : ProtectedActivity() {
     private val TAG = "HOME_FLOW"
 
     // How many fields are shown on Home (the rest is under "See All")
-    private val homeFieldsLimit = 3L
+    private val homeFieldsLimit = 3
 
     private lateinit var db: FirebaseFirestore
     private lateinit var adapter: HomeFieldAdapter
@@ -149,7 +150,6 @@ class HomeActivity : ProtectedActivity() {
 
         fieldsListener = db.collection("fields")
             .orderBy("name")
-            .limit(homeFieldsLimit)
             .addSnapshotListener { snapshot, error ->
 
                 if (error != null) {
@@ -160,7 +160,9 @@ class HomeActivity : ProtectedActivity() {
                     return@addSnapshotListener
                 }
 
-                val fields = snapshot?.toObjects(Field::class.java) ?: emptyList()
+                val fields = snapshot?.toObjects(Field::class.java).orEmpty()
+                    .filter { it.isVisible() }
+                    .take(homeFieldsLimit)
                 adapter.submitList(fields)
 
                 if (fields.isEmpty()) {

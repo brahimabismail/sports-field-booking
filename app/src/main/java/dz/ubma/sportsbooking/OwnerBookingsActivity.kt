@@ -90,6 +90,11 @@ class OwnerBookingsActivity : ProtectedActivity() {
         super.onStop()
     }
 
+    // Called by ProtectedActivity right before signing out
+    override fun onBeforeLogout() {
+        viewModel.stopListening()
+    }
+
     private fun showCounts(bookings: List<Booking>) {
         fun show(viewId: Int, status: String) {
             findViewById<TextView>(viewId).text = bookings.count { it.status == status }.toString()

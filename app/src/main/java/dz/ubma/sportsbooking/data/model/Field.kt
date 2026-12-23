@@ -15,7 +15,11 @@ data class Field(
 
     // Working hours, set by the owner: open from 8 to 23 = last booking ends at 23:00
     var openHour: Long = DEFAULT_OPEN_HOUR,
-    var closeHour: Long = DEFAULT_CLOSE_HOUR
+    var closeHour: Long = DEFAULT_CLOSE_HOUR,
+
+    // Changed by an admin. Fields without a status existed before approvals: they are active
+    var status: String = FieldStatus.ACTIVE,
+    var ownerBlocked: Boolean = false
 ) {
     companion object {
         // Also used for fields created before working hours existed (see firestore.rules)

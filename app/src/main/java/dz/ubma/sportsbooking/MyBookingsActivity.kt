@@ -79,6 +79,11 @@ class MyBookingsActivity : ProtectedActivity() {
         super.onStop()
     }
 
+    // Called by ProtectedActivity right before signing out
+    override fun onBeforeLogout() {
+        viewModel.stopListening()
+    }
+
     private fun styleTab(tab: TextView, isSelected: Boolean) {
         // The layout tints the first tab, which would hide the color set here
         tab.backgroundTintList = null

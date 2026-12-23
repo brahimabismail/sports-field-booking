@@ -96,6 +96,11 @@ class EditProfileActivity : ProtectedActivity() {
         super.onStop()
     }
 
+    // Called by ProtectedActivity right before signing out
+    override fun onBeforeLogout() {
+        viewModel.stopListening()
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean(KEY_FILLED, isFilled)

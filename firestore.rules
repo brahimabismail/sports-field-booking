@@ -13,12 +13,20 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
     }
 
+    // Signed in and not blocked by an admin. Accounts without a status are active.
+    function isActive() {
+      return signedIn()
+          && (!exists(/databases/$(database)/documents/users/$(request.auth.uid))
+              || get(/databases/$(database)/documents/users/$(request.auth.uid))
+                   .data.get("status", "active") != "blocked");
+    }
+
     function isAdmin() {
       return signedIn() && myRole() == "admin";
     }
 
     function isOwner() {
-      return signedIn() && myRole() == "owner";
+      return isActive() && myRole() == "owner";
     }
 
     function validField(data) {
@@ -73,7 +81,9 @@ service cloud.firestore {
 
     function validBooking(data) {
       let field = get(/databases/$(database)/documents/fields/$(data.fieldId)).data;
-      return data.ownerId == field.ownerId
+      return field.get("status", "active") == "active"
+          && field.get("ownerBlocked", false) == false
+          && data.ownerId == field.ownerId
           && data.ownerId != request.auth.uid
           && data.fieldName == field.name
           && data.fieldLocation == field.location
@@ -117,8 +127,15 @@ service cloud.firestore {
                     && request.resource.data.fullName.size() <= 100
                     && request.resource.data.createdAt is int;
 
+      // An admin can block or unblock users and owners, but not other admins.
+      allow update: if isAdmin()
+                    && resource.data.role != "admin"
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(["status"])
+                    && request.resource.data.status in ["active", "blocked"];
+
       // Users can edit only their name and phone. Role and email stay fixed.
-      allow update: if signedIn()
+      allow update: if isActive()
                     && request.auth.uid == userId
                     && request.resource.data.diff(resource.data).affectedKeys()
                          .hasOnly(["fullName", "phone"])
@@ -134,27 +151,32 @@ service cloud.firestore {
     // ---------- Fields ----------
 
     match /fields/{fieldId} {
-      allow read: if signedIn();
+      allow read: if isActive();
 
       // Admins keep full control, as before.
       allow write: if isAdmin();
 
-      // Owners can add fields only under their own account.
+      // Owners can add fields only under their own account. An admin approves them.
       allow create: if isOwner()
                     && request.resource.data.keys().hasOnly(
                          ["name", "location", "price", "description",
                           "imageUrl", "capacity", "openHour", "closeHour",
                           "ownerId", "status"])
                     && request.resource.data.ownerId == request.auth.uid
-                    && request.resource.data.status == "active"
+                    && request.resource.data.status == "pending"
                     && validField(request.resource.data);
 
-      // Owners can edit their own fields, but not ownerId or status.
+      // Owners can edit their own fields, but not ownerId. The only status change
+      // allowed is sending a rejected field to the admin again.
       allow update: if isOwner()
                     && resource.data.get("ownerId", "") == request.auth.uid
                     && request.resource.data.diff(resource.data).affectedKeys()
                          .hasOnly(["name", "location", "price", "description",
-                                   "imageUrl", "capacity", "openHour", "closeHour"])
+                                   "imageUrl", "capacity", "openHour", "closeHour", "status"])
+                    && (request.resource.data.get("status", "active")
+                          == resource.data.get("status", "active")
+                        || (resource.data.get("status", "active") == "rejected"
+                            && request.resource.data.status == "pending"))
                     && validField(request.resource.data);
 
       allow delete: if isOwner()
@@ -165,13 +187,13 @@ service cloud.firestore {
 
     match /bookings/{bookingId} {
       // Visible only to the customer, the field's owner and admins.
-      allow read: if signedIn()
+      allow read: if isActive()
                   && (resource.data.userId == request.auth.uid
                       || resource.data.ownerId == request.auth.uid
                       || isAdmin());
 
       // A customer sends a request for hours that are still free.
-      allow create: if signedIn()
+      allow create: if isActive()
                     && request.resource.data.keys().hasOnly(
                          ["fieldId", "fieldName", "fieldLocation", "fieldImageUrl",
                           "userId", "ownerId", "customerName", "customerEmail",
@@ -191,7 +213,7 @@ service cloud.firestore {
                     && slotFree(request.resource.data, 2);
 
       // The owner accepts: only together with the slots of every booked hour.
-      allow update: if signedIn()
+      allow update: if isActive()
                     && resource.data.ownerId == request.auth.uid
                     && statusChange("PENDING", "CONFIRMED")
                     && slotHeld(resource.data, bookingId, 0)
@@ -199,16 +221,16 @@ service cloud.firestore {
                     && slotHeld(resource.data, bookingId, 2);
 
       // The owner rejects.
-      allow update: if signedIn()
+      allow update: if isActive()
                     && resource.data.ownerId == request.auth.uid
                     && statusChange("PENDING", "REJECTED");
 
       // The customer cancels a request, or an accepted booking (frees its hours).
-      allow update: if signedIn()
+      allow update: if isActive()
                     && resource.data.userId == request.auth.uid
                     && statusChange("PENDING", "CANCELLED");
 
-      allow update: if signedIn()
+      allow update: if isActive()
                     && resource.data.userId == request.auth.uid
                     && statusChange("CONFIRMED", "CANCELLED")
                     && slotReleased(resource.data, 0)
@@ -224,11 +246,11 @@ service cloud.firestore {
     // cannot hold the same hour of the same field.
     match /bookingSlots/{slot} {
       // Contains no customer information.
-      allow read: if signedIn();
+      allow read: if isActive();
 
-      allow create: if signedIn() && validSlot(request.resource.data);
+      allow create: if isActive() && validSlot(request.resource.data);
 
-      allow delete: if signedIn()
+      allow delete: if isActive()
                     && getAfter(/databases/$(database)/documents/bookings/$(resource.data.bookingId))
                          .data.userId == request.auth.uid
                     && getAfter(/databases/$(database)/documents/bookings/$(resource.data.bookingId))

@@ -1,5 +1,6 @@
 package dz.ubma.sportsbooking
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.Button
@@ -37,9 +38,9 @@ class AdminDashboardActivity : ProtectedActivity() {
         findViewById<TextView>(R.id.tvAdminTotalComplaints).text = "–"
 
         comingSoon(R.id.tvAdminNotification, "Notifications")
-        comingSoon(R.id.layoutAdminManageUsers, "Manage Users")
-        comingSoon(R.id.layoutAdminManageFields, "Manage Fields")
-        comingSoon(R.id.layoutAdminManageBookings, "Manage Bookings")
+        opens(R.id.layoutAdminManageUsers, AdminUsersActivity::class.java)
+        opens(R.id.layoutAdminManageFields, AdminFieldsActivity::class.java)
+        opens(R.id.layoutAdminManageBookings, AdminBookingsActivity::class.java)
         comingSoon(R.id.layoutAdminMonitoring, "Platform Monitoring")
         comingSoon(R.id.layoutAdminComplaints, "Complaints & Support")
 
@@ -55,6 +56,12 @@ class AdminDashboardActivity : ProtectedActivity() {
         val textView = findViewById<TextView>(viewId)
         count.observe(this) { value ->
             textView.text = value?.toString() ?: "–"
+        }
+    }
+
+    private fun opens(viewId: Int, screen: Class<out ProtectedActivity>) {
+        findViewById<View>(viewId).setOnClickListener {
+            startActivity(Intent(this, screen))
         }
     }
 

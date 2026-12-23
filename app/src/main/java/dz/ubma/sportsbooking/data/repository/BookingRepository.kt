@@ -253,6 +253,22 @@ class BookingRepository(
         "updatedAt" to FieldValue.serverTimestamp()
     )
 
+    /** Every booking of the platform (admin). */
+    fun listenToAllBookings(
+        onResult: (List<Booking>?, Exception?) -> Unit
+    ): ListenerRegistration {
+
+        return bookingsCollection.addSnapshotListener { snapshot, error ->
+
+            if (error != null) {
+                onResult(null, error)
+                return@addSnapshotListener
+            }
+
+            onResult(snapshot?.toObjects(Booking::class.java).orEmpty(), null)
+        }
+    }
+
     // 3. Listen to an owner's booking requests
     fun listenToOwnerBookings(
         ownerId: String,

@@ -3,6 +3,8 @@ package dz.ubma.sportsbooking.data.repository
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import dz.ubma.sportsbooking.data.model.Field
+import dz.ubma.sportsbooking.data.model.FieldStatus
+import dz.ubma.sportsbooking.data.model.isVisible
 import com.google.firebase.auth.FirebaseAuth
 
 class FieldRepository(
@@ -40,7 +42,8 @@ class FieldRepository(
             "openHour" to field.openHour,
             "closeHour" to field.closeHour,
             "ownerId" to ownerId,
-            "status" to "active"
+            // An admin has to approve it before customers can see it
+            "status" to FieldStatus.PENDING
         )
 
         firestore.collection("fields")
@@ -54,12 +57,15 @@ class FieldRepository(
     }
 
 
-    /** Updates the editable information of a field. Owner and status never change here. */
+    /**
+     * Updates the editable information of a field.
+     * A rejected field is sent to the admin again; otherwise the status does not change.
+     */
     fun updateField(
         field: Field,
         onResult: (Exception?) -> Unit
     ) {
-        val changes = mapOf<String, Any>(
+        val changes = mutableMapOf<String, Any>(
             "name" to field.name,
             "location" to field.location,
             "price" to field.price,
@@ -70,9 +76,26 @@ class FieldRepository(
             "closeHour" to field.closeHour
         )
 
+        if (field.status == FieldStatus.REJECTED) {
+            changes["status"] = FieldStatus.PENDING
+        }
+
         firestore.collection("fields")
             .document(field.id)
             .update(changes)
+            .addOnSuccessListener { onResult(null) }
+            .addOnFailureListener { exception -> onResult(exception) }
+    }
+
+    /** Admin only: approves or rejects a field. */
+    fun setStatus(
+        fieldId: String,
+        status: String,
+        onResult: (Exception?) -> Unit
+    ) {
+        firestore.collection("fields")
+            .document(fieldId)
+            .update(mapOf<String, Any>("status" to status))
             .addOnSuccessListener { onResult(null) }
             .addOnFailureListener { exception -> onResult(exception) }
     }
@@ -111,7 +134,18 @@ class FieldRepository(
             }
     }
 
+    /** The fields shown to customers. */
     fun listenToFields(
+        onResult: (List<Field>?, Exception?) -> Unit
+    ): ListenerRegistration {
+
+        return listenToAllFields { fields, error ->
+            onResult(fields?.filter { it.isVisible() }, error)
+        }
+    }
+
+    /** Every field, also the pending and rejected ones (admin). */
+    fun listenToAllFields(
         onResult: (List<Field>?, Exception?) -> Unit
     ): ListenerRegistration {
 

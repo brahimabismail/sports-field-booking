@@ -3,6 +3,7 @@ package dz.ubma.sportsbooking
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.view.View
 import android.widget.Button
 import android.widget.TextView
 import android.widget.ImageView
@@ -54,6 +55,11 @@ class FieldDetailsActivity : ProtectedActivity() {
             finish()
         }
 
+        // The admin only reads the information
+        if (!intent.getBooleanExtra(EXTRA_CAN_BOOK, true)) {
+            btnBookNow.visibility = View.GONE
+        }
+
         btnBookNow.setOnClickListener {
             if (field.ownerId.isBlank()) {
                 // Old sample fields have no owner who could accept the request
@@ -69,7 +75,11 @@ class FieldDetailsActivity : ProtectedActivity() {
     }
 
     companion object {
-        fun newIntent(context: Context, field: Field): Intent =
-            Intent(context, FieldDetailsActivity::class.java).putField(field)
+        private const val EXTRA_CAN_BOOK = "can_book"
+
+        fun newIntent(context: Context, field: Field, canBook: Boolean = true): Intent =
+            Intent(context, FieldDetailsActivity::class.java)
+                .putField(field)
+                .putExtra(EXTRA_CAN_BOOK, canBook)
     }
 }

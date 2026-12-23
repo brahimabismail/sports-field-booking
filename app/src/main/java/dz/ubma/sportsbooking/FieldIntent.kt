@@ -2,6 +2,7 @@ package dz.ubma.sportsbooking
 
 import android.content.Intent
 import dz.ubma.sportsbooking.data.model.Field
+import dz.ubma.sportsbooking.data.model.FieldStatus
 
 /** Passes a field from one screen to another. */
 fun Intent.putField(field: Field): Intent = apply {
@@ -15,6 +16,7 @@ fun Intent.putField(field: Field): Intent = apply {
     putExtra("field_owner", field.ownerId)
     putExtra("field_open_hour", field.openHour)
     putExtra("field_close_hour", field.closeHour)
+    putExtra("field_status", field.status)
 }
 
 fun Intent.getField(): Field = Field(
@@ -27,5 +29,6 @@ fun Intent.getField(): Field = Field(
     capacity = getLongExtra("field_capacity", 0L),
     ownerId = getStringExtra("field_owner").orEmpty(),
     openHour = getLongExtra("field_open_hour", Field.DEFAULT_OPEN_HOUR),
-    closeHour = getLongExtra("field_close_hour", Field.DEFAULT_CLOSE_HOUR)
+    closeHour = getLongExtra("field_close_hour", Field.DEFAULT_CLOSE_HOUR),
+    status = getStringExtra("field_status") ?: FieldStatus.ACTIVE
 )

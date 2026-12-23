@@ -25,6 +25,7 @@ class OwnerFieldAdapter(
         val tvLocation: TextView = view.findViewById(R.id.tvOwnerFieldLocation)
         val tvCapacity: TextView = view.findViewById(R.id.tvOwnerFieldCapacity)
         val tvPrice: TextView = view.findViewById(R.id.tvOwnerFieldPrice)
+        val tvStatus: TextView = view.findViewById(R.id.tvOwnerFieldStatus)
         val btnEdit: Button = view.findViewById(R.id.btnEditOwnerField)
         val btnDelete: Button = view.findViewById(R.id.btnDeleteOwnerField)
     }
@@ -42,6 +43,11 @@ class OwnerFieldAdapter(
         holder.tvLocation.text = "📍 ${field.location}"
         holder.tvCapacity.text = "${field.capacity} vs ${field.capacity}"
         holder.tvPrice.text = "${field.price} DA / hour"
+
+        holder.tvStatus.text = FieldFormat.status(field.status)
+        holder.tvStatus.setTextColor(
+            holder.itemView.context.getColor(FieldFormat.statusColor(field.status))
+        )
 
         val placeholder = ColorDrawable(holder.itemView.context.getColor(R.color.background_elevated))
         Glide.with(holder.itemView)

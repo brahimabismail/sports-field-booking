@@ -16,6 +16,7 @@ import androidx.lifecycle.ViewModelProvider
 import com.bumptech.glide.Glide
 import com.google.firebase.firestore.FirebaseFirestore
 import dz.ubma.sportsbooking.data.model.Field
+import dz.ubma.sportsbooking.data.model.FieldStatus
 import dz.ubma.sportsbooking.data.repository.FieldRepository
 import dz.ubma.sportsbooking.ui.owner.FieldFormViewModel
 import dz.ubma.sportsbooking.ui.owner.FieldFormViewModelFactory
@@ -47,6 +48,9 @@ abstract class FieldFormActivity : ProtectedActivity() {
 
     /** Id of the field being edited, or "" for a new field. */
     protected abstract fun fieldId(): String
+
+    /** Status of the field before the changes. */
+    protected open fun fieldStatus(): String = FieldStatus.PENDING
 
     /** Fills the form when the screen is opened for the first time. */
     protected open fun fillForm() {}
@@ -152,7 +156,8 @@ abstract class FieldFormActivity : ProtectedActivity() {
                 imageUrl = imageUrl,
                 capacity = capacity,
                 openHour = openHour,
-                closeHour = closeHour
+                closeHour = closeHour,
+                status = fieldStatus()
             )
         }
         return null

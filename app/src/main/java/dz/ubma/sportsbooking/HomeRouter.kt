@@ -23,18 +23,25 @@ object HomeRouter {
             return
         }
 
-        UserRepository(FirebaseFirestore.getInstance()).getRole(userId) { role, error ->
+        UserRepository(FirebaseFirestore.getInstance()).getProfile(userId) { profile, error ->
 
             // The screen was closed while the role was loading
-            if (activity.isFinishing || activity.isDestroyed) return@getRole
+            if (activity.isFinishing || activity.isDestroyed) return@getProfile
 
             if (error != null) {
-                Log.e(TAG, "Loading the user role failed", error)
+                Log.e(TAG, "Loading the user profile failed", error)
                 showRetry(activity, onSignedOut)
-                return@getRole
+                return@getProfile
             }
 
-            val destination = when (role) {
+            if (profile?.isBlocked == true) {
+                FirebaseAuth.getInstance().signOut()
+                activity.startActivity(LoginActivity.blockedIntent(activity))
+                activity.finish()
+                return@getProfile
+            }
+
+            val destination = when (profile?.role) {
                 UserRole.OWNER -> OwnerDashboardActivity::class.java
                 UserRole.ADMIN -> AdminDashboardActivity::class.java
                 else -> HomeActivity::class.java

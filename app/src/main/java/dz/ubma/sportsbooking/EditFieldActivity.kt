@@ -25,6 +25,8 @@ class EditFieldActivity : FieldFormActivity() {
 
     override fun fieldId() = intent.getStringExtra("field_id").orEmpty()
 
+    override fun fieldStatus() = intent.getField().status
+
     override fun fillForm() {
         // Without an id, saving would create a new field instead of updating
         if (fieldId().isBlank()) {
