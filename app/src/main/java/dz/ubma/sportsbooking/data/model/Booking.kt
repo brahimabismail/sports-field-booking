@@ -3,6 +3,8 @@ package dz.ubma.sportsbooking.data.model
 import com.google.firebase.firestore.DocumentId
 import com.google.firebase.firestore.ServerTimestamp
 import com.google.firebase.Timestamp
+import java.time.LocalDate
+import java.time.LocalTime
 
 data class Booking(
 
@@ -40,6 +42,24 @@ data class Booking(
 
     var updatedAt: Timestamp? = null
 )
+
+/** True once the given hour of the booking day is reached. */
+private fun Booking.isPast(hour: Long): Boolean {
+    // Dates like 2026-12-25 sort correctly as text
+    val today = LocalDate.now().toString()
+
+    return bookingDate < today || (bookingDate == today && hour <= LocalTime.now().hour)
+}
+
+private fun Booking.isActive(): Boolean =
+    status == BookingStatus.PENDING || status == BookingStatus.CONFIRMED
+
+fun Booking.hasStarted(): Boolean = isPast(startHour)
+
+/** A request or an accepted booking that is not finished yet. */
+fun Booking.isUpcoming(): Boolean = isActive() && !isPast(startHour + durationHours)
+
+fun Booking.canBeCancelled(): Boolean = isActive() && !hasStarted()
 
 object BookingStatus {
     const val PENDING = "PENDING"

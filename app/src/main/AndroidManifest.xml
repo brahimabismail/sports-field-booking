@@ -55,6 +55,9 @@
             android:name=".BookingActivity"
             android:exported="false" />
         <activity
+            android:name=".MyBookingsActivity"
+            android:exported="false" />
+        <activity
             android:name=".BookingConfirmationActivity"
             android:exported="false" />
 

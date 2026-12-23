@@ -1,5 +1,6 @@
 package dz.ubma.sportsbooking.data.repository
 
+import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
@@ -169,11 +170,7 @@ class BookingRepository(
                 return@runTransaction AcceptResult.NOT_PENDING
             }
 
-            val hours = booking.startHour until booking.startHour + booking.durationHours
-            val slots = hours.associateWith { hour ->
-                firestore.collection("bookingSlots")
-                    .document("${booking.fieldId}_${booking.bookingDate}_$hour")
-            }
+            val slots = slotsOf(booking)
 
             if (slots.values.any { transaction.get(it).exists() }) {
                 return@runTransaction AcceptResult.HOURS_TAKEN
@@ -207,6 +204,48 @@ class BookingRepository(
             .update(statusChange(BookingStatus.REJECTED))
             .addOnSuccessListener { onResult(null) }
             .addOnFailureListener { exception -> onResult(exception) }
+    }
+
+    /**
+     * The customer cancels a request or an accepted booking.
+     * The hours of an accepted booking become free again in the same operation.
+     * Result: true = cancelled, false = it was already closed, null = error.
+     */
+    fun cancelBooking(
+        bookingId: String,
+        onResult: (Boolean?, Exception?) -> Unit
+    ) {
+        val bookingRef = bookingsCollection.document(bookingId)
+
+        firestore.runTransaction<Boolean> { transaction ->
+
+            val booking = transaction.get(bookingRef).toObject(Booking::class.java)
+            val wasConfirmed = booking?.status == BookingStatus.CONFIRMED
+
+            if (booking == null || (booking.status != BookingStatus.PENDING && !wasConfirmed)) {
+                return@runTransaction false
+            }
+
+            transaction.update(bookingRef, statusChange(BookingStatus.CANCELLED))
+
+            if (wasConfirmed) {
+                slotsOf(booking).values.forEach { transaction.delete(it) }
+            }
+
+            true
+        }
+            .addOnSuccessListener { cancelled -> onResult(cancelled, null) }
+            .addOnFailureListener { exception -> onResult(null, exception) }
+    }
+
+    /** Hour -> document that represents this hour in "bookingSlots". */
+    private fun slotsOf(booking: Booking): Map<Long, DocumentReference> {
+        val hours = booking.startHour until booking.startHour + booking.durationHours
+
+        return hours.associateWith { hour ->
+            firestore.collection("bookingSlots")
+                .document("${booking.fieldId}_${booking.bookingDate}_$hour")
+        }
     }
 
     private fun statusChange(status: String): Map<String, Any> = mapOf(

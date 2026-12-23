@@ -154,4 +154,15 @@
 
     </LinearLayout>
 
+    <!-- Cancel (hidden when the booking is closed or has started) -->
+    <Button
+        android:id="@+id/btnCancelBooking"
+        android:layout_width="match_parent"
+        android:layout_height="46dp"
+        android:layout_marginTop="13dp"
+        android:backgroundTint="@color/background_elevated"
+        android:text="CANCEL BOOKING"
+        android:textColor="@color/error_color"
+        android:textStyle="bold" />
+
 </LinearLayout>

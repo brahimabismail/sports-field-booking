@@ -79,8 +79,8 @@ class HomeActivity : ProtectedActivity() {
         // Header notifications button (screen not built yet)
         findViewById<View>(R.id.btnNotifications).setOnClickListener { comingSoon("Notifications") }
 
-        // Bottom navigation (Home is the current screen) - unchanged behavior
-        findViewById<View>(R.id.navBookings).setOnClickListener { comingSoon("Bookings") }
+        // Bottom navigation (Home is the current screen)
+        findViewById<View>(R.id.navBookings).setOnClickListener { openMyBookings() }
         findViewById<View>(R.id.navProfile).setOnClickListener { comingSoon("Profile") }
         findViewById<View>(R.id.navSettings).setOnClickListener { comingSoon("Settings") }
 
@@ -108,7 +108,7 @@ class HomeActivity : ProtectedActivity() {
 
         drawerItem(R.id.drawerHome) { /* already on Home: just close the drawer */ }
         drawerItem(R.id.drawerFields) { openFields() }
-        drawerItem(R.id.drawerBookings) { comingSoon("Bookings") }
+        drawerItem(R.id.drawerBookings) { openMyBookings() }
         drawerItem(R.id.drawerProfile) { comingSoon("Profile") }
         drawerItem(R.id.drawerSettings) { comingSoon("Settings") }
 
@@ -181,6 +181,10 @@ class HomeActivity : ProtectedActivity() {
             intent.putExtra("search", search)
         }
         startActivity(intent)
+    }
+
+    private fun openMyBookings() {
+        startActivity(Intent(this, MyBookingsActivity::class.java))
     }
 
     private fun comingSoon(feature: String) {

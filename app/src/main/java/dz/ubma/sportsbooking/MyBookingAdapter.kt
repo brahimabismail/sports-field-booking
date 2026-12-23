@@ -1,0 +1,74 @@
+package dz.ubma.sportsbooking
+
+import android.graphics.drawable.ColorDrawable
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.ImageView
+import android.widget.TextView
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.ListAdapter
+import androidx.recyclerview.widget.RecyclerView
+import com.bumptech.glide.Glide
+import dz.ubma.sportsbooking.data.model.Booking
+import dz.ubma.sportsbooking.data.model.canBeCancelled
+
+/** The bookings of the signed-in customer. */
+class MyBookingAdapter(
+    private val onCancelClick: (Booking) -> Unit
+) : ListAdapter<Booking, MyBookingAdapter.MyBookingViewHolder>(DIFF) {
+
+    class MyBookingViewHolder(view: View) : RecyclerView.ViewHolder(view) {
+        val ivField: ImageView = view.findViewById(R.id.ivItemBookingFieldImage)
+        val tvField: TextView = view.findViewById(R.id.tvItemBookingFieldName)
+        val tvLocation: TextView = view.findViewById(R.id.tvItemBookingLocation)
+        val tvStatus: TextView = view.findViewById(R.id.tvItemBookingStatus)
+        val tvDate: TextView = view.findViewById(R.id.tvItemBookingDate)
+        val tvTime: TextView = view.findViewById(R.id.tvItemBookingTime)
+        val tvDuration: TextView = view.findViewById(R.id.tvItemBookingDuration)
+        val tvPrice: TextView = view.findViewById(R.id.tvItemBookingTotalPrice)
+        val btnCancel: Button = view.findViewById(R.id.btnCancelBooking)
+    }
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): MyBookingViewHolder {
+        val view = LayoutInflater.from(parent.context)
+            .inflate(R.layout.item_booking, parent, false)
+        return MyBookingViewHolder(view)
+    }
+
+    override fun onBindViewHolder(holder: MyBookingViewHolder, position: Int) {
+        val booking = getItem(position)
+        val context = holder.itemView.context
+
+        holder.tvField.text = booking.fieldName
+        holder.tvLocation.text = "📍 ${booking.fieldLocation}"
+        holder.tvStatus.text = booking.status
+        holder.tvStatus.setTextColor(context.getColor(BookingFormat.statusColor(booking.status)))
+        holder.tvDate.text = BookingFormat.date(booking.bookingDate)
+        holder.tvTime.text = "${booking.startTime} - ${booking.endTime}"
+        holder.tvDuration.text = "Duration: ${BookingFormat.duration(booking.durationHours)}"
+        holder.tvPrice.text = "${booking.totalPrice} DA"
+
+        val placeholder = ColorDrawable(context.getColor(R.color.background_elevated))
+        Glide.with(holder.itemView)
+            .load(booking.fieldImageUrl.ifBlank { null })
+            .placeholder(placeholder)
+            .error(placeholder)
+            .centerCrop()
+            .into(holder.ivField)
+
+        holder.btnCancel.visibility = if (booking.canBeCancelled()) View.VISIBLE else View.GONE
+        holder.btnCancel.setOnClickListener { onCancelClick(booking) }
+    }
+
+    companion object {
+        private val DIFF = object : DiffUtil.ItemCallback<Booking>() {
+            override fun areItemsTheSame(oldItem: Booking, newItem: Booking) =
+                oldItem.id == newItem.id
+
+            override fun areContentsTheSame(oldItem: Booking, newItem: Booking) =
+                oldItem == newItem
+        }
+    }
+}

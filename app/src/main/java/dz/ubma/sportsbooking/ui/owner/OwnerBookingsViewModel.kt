@@ -8,10 +8,9 @@ import androidx.lifecycle.ViewModelProvider
 import com.google.firebase.firestore.ListenerRegistration
 import dz.ubma.sportsbooking.data.model.Booking
 import dz.ubma.sportsbooking.data.model.BookingStatus
+import dz.ubma.sportsbooking.data.model.hasStarted
 import dz.ubma.sportsbooking.data.repository.AcceptResult
 import dz.ubma.sportsbooking.data.repository.BookingRepository
-import java.time.LocalDate
-import java.time.LocalTime
 
 class OwnerBookingsViewModel(
     private val repository: BookingRepository,
@@ -65,7 +64,7 @@ class OwnerBookingsViewModel(
     fun accept(booking: Booking) {
         if (isBusy) return
 
-        if (hasStarted(booking)) {
+        if (booking.hasStarted()) {
             _message.value = "This time has already passed. You can only reject the request."
             return
         }
@@ -127,14 +126,6 @@ class OwnerBookingsViewModel(
                 a.bookingDate == b.bookingDate &&
                 a.startHour < b.startHour + b.durationHours &&
                 b.startHour < a.startHour + a.durationHours
-    }
-
-    private fun hasStarted(booking: Booking): Boolean {
-        // Dates like 2026-12-25 sort correctly as text
-        val today = LocalDate.now().toString()
-
-        return booking.bookingDate < today ||
-                (booking.bookingDate == today && booking.startHour <= LocalTime.now().hour)
     }
 
     private fun showFiltered() {

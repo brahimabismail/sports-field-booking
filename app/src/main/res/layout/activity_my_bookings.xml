@@ -61,7 +61,7 @@
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:gravity="center"
-            android:text="Past"
+            android:text="Past / Closed"
             android:textColor="@color/text_secondary"
             android:textSize="14sp"
             android:textStyle="bold"/>

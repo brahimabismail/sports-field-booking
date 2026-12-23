@@ -3,7 +3,6 @@ package dz.ubma.sportsbooking
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import android.view.View
 import android.widget.Button
 import android.widget.TextView
 import dz.ubma.sportsbooking.data.model.Booking
@@ -39,8 +38,10 @@ class BookingConfirmationActivity : ProtectedActivity() {
             "${intent.getLongExtra("booking_price", 0L)} DA"
         )
 
-        // Hidden until the My Bookings screen exists
-        findViewById<View>(R.id.btnViewMyBookings).visibility = View.GONE
+        findViewById<Button>(R.id.btnViewMyBookings).setOnClickListener {
+            startActivity(Intent(this, MyBookingsActivity::class.java))
+            finish()
+        }
 
         findViewById<Button>(R.id.btnBackToHome).setOnClickListener {
             startActivity(
