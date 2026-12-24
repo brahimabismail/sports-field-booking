@@ -61,6 +61,13 @@ fun Booking.isUpcoming(): Boolean = isActive() && !isPast(startHour + durationHo
 
 fun Booking.canBeCancelled(): Boolean = isActive() && !hasStarted()
 
+/** True if both bookings need the same field at the same hour. */
+fun Booking.overlaps(other: Booking): Boolean =
+    fieldId == other.fieldId &&
+            bookingDate == other.bookingDate &&
+            startHour < other.startHour + other.durationHours &&
+            other.startHour < startHour + durationHours
+
 object BookingStatus {
     const val PENDING = "PENDING"
     const val CONFIRMED = "CONFIRMED"

@@ -21,10 +21,20 @@ class AdminDashboardViewModel(
     private val _bookingsCount = MutableLiveData<Long?>()
     val bookingsCount: LiveData<Long?> = _bookingsCount
 
+    private val _pendingFieldsCount = MutableLiveData<Long?>()
+    val pendingFieldsCount: LiveData<Long?> = _pendingFieldsCount
+
     fun loadCounts() {
         load("users", _usersCount)
         load("fields", _fieldsCount)
         load("bookings", _bookingsCount)
+
+        repository.countPendingFields { count, error ->
+            if (error != null) {
+                Log.e("ADMIN_DASHBOARD", "Counting the pending fields failed", error)
+            }
+            _pendingFieldsCount.value = count
+        }
     }
 
     private fun load(collection: String, target: MutableLiveData<Long?>) {

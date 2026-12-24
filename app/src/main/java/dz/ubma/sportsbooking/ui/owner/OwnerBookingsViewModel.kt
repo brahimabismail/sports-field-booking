@@ -9,6 +9,7 @@ import com.google.firebase.firestore.ListenerRegistration
 import dz.ubma.sportsbooking.data.model.Booking
 import dz.ubma.sportsbooking.data.model.BookingStatus
 import dz.ubma.sportsbooking.data.model.hasStarted
+import dz.ubma.sportsbooking.data.model.overlaps
 import dz.ubma.sportsbooking.data.repository.AcceptResult
 import dz.ubma.sportsbooking.data.repository.BookingRepository
 
@@ -112,20 +113,13 @@ class OwnerBookingsViewModel(
     private fun rejectOverlapping(accepted: Booking) {
         _allBookings.value.orEmpty()
             .filter { it.id != accepted.id && it.status == BookingStatus.PENDING }
-            .filter { overlap(it, accepted) }
+            .filter { it.overlaps(accepted) }
             .forEach { other ->
                 repository.rejectBooking(other.id) { error ->
                     // Not serious: the request stays pending and cannot be accepted
                     if (error != null) Log.e(TAG, "Automatic rejection failed", error)
                 }
             }
-    }
-
-    private fun overlap(a: Booking, b: Booking): Boolean {
-        return a.fieldId == b.fieldId &&
-                a.bookingDate == b.bookingDate &&
-                a.startHour < b.startHour + b.durationHours &&
-                b.startHour < a.startHour + a.durationHours
     }
 
     private fun showFiltered() {

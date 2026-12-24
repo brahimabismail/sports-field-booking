@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModelProvider
 import com.google.firebase.firestore.ListenerRegistration
 import dz.ubma.sportsbooking.BookingFormat
 import dz.ubma.sportsbooking.data.model.Booking
+import dz.ubma.sportsbooking.data.model.BookingRules
 import dz.ubma.sportsbooking.data.model.Field
 import dz.ubma.sportsbooking.data.repository.BookingRepository
 import dz.ubma.sportsbooking.data.repository.UserRepository
@@ -84,8 +85,12 @@ class BookingViewModel(
         // Today, only the hours that have not started yet
         val firstHour = if (date == LocalDate.now()) LocalTime.now().hour + 1 else 0
 
-        return (field.openHour.toInt() until field.closeHour.toInt())
-            .filter { it >= firstHour && it !in taken }
+        return BookingRules.freeStartHours(
+            field.openHour.toInt(),
+            field.closeHour.toInt(),
+            taken,
+            firstHour
+        )
     }
 
     /** Durations that fit before the next booked hour and before closing. */
@@ -93,10 +98,7 @@ class BookingViewModel(
         val start = current.startHour ?: return emptyList()
         val taken = takenHours ?: return emptyList()
 
-        return (1..MAX_DURATION).takeWhile { duration ->
-            val lastHour = start + duration - 1
-            lastHour < field.closeHour && lastHour !in taken
-        }
+        return BookingRules.possibleDurations(start, field.closeHour.toInt(), taken)
     }
 
     fun send() {
@@ -192,7 +194,6 @@ class BookingViewModel(
     }
 
     companion object {
-        const val MAX_DURATION = 3
         private const val TAG = "BOOKING_FLOW"
     }
 }

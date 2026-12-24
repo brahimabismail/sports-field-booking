@@ -5,7 +5,6 @@ import android.os.Bundle
 import android.view.View
 import android.widget.Button
 import android.widget.TextView
-import android.widget.Toast
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.ViewModelProvider
 import com.google.firebase.auth.FirebaseAuth
@@ -38,16 +37,13 @@ class AdminDashboardActivity : ProtectedActivity() {
         showCount(viewModel.fieldsCount, R.id.tvAdminTotalFields)
         showCount(viewModel.bookingsCount, R.id.tvAdminTotalBookings)
 
-        // Complaints do not exist in the database yet
-        findViewById<TextView>(R.id.tvAdminTotalComplaints).text = "–"
+        showCount(viewModel.pendingFieldsCount, R.id.tvAdminPendingFields)
 
         notificationBell = NotificationBell(this, adminId, UserRole.ADMIN)
 
         opens(R.id.layoutAdminManageUsers, AdminUsersActivity::class.java)
         opens(R.id.layoutAdminManageFields, AdminFieldsActivity::class.java)
         opens(R.id.layoutAdminManageBookings, AdminBookingsActivity::class.java)
-        comingSoon(R.id.layoutAdminMonitoring, "Platform Monitoring")
-        comingSoon(R.id.layoutAdminComplaints, "Complaints & Support")
 
         findViewById<Button>(R.id.btnAdminLogout).setOnClickListener { confirmLogout() }
     }
@@ -78,12 +74,6 @@ class AdminDashboardActivity : ProtectedActivity() {
     private fun opens(viewId: Int, screen: Class<out ProtectedActivity>) {
         findViewById<View>(viewId).setOnClickListener {
             startActivity(Intent(this, screen))
-        }
-    }
-
-    private fun comingSoon(viewId: Int, feature: String) {
-        findViewById<View>(viewId).setOnClickListener {
-            Toast.makeText(this, "$feature is coming soon", Toast.LENGTH_SHORT).show()
         }
     }
 }

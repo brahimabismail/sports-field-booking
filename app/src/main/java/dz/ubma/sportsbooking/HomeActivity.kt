@@ -88,7 +88,6 @@ class HomeActivity : ProtectedActivity() {
         // Bottom navigation (Home is the current screen)
         findViewById<View>(R.id.navBookings).setOnClickListener { openMyBookings() }
         findViewById<View>(R.id.navProfile).setOnClickListener { openProfile() }
-        findViewById<View>(R.id.navSettings).setOnClickListener { comingSoon("Settings") }
 
         // Back button: close the drawer first, otherwise normal behavior
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -116,7 +115,6 @@ class HomeActivity : ProtectedActivity() {
         drawerItem(R.id.drawerFields) { openFields() }
         drawerItem(R.id.drawerBookings) { openMyBookings() }
         drawerItem(R.id.drawerProfile) { openProfile() }
-        drawerItem(R.id.drawerSettings) { comingSoon("Settings") }
 
         // Logout: reuses the single logout flow of ProtectedActivity
         drawerItem(R.id.drawerLogout) { confirmLogout() }
@@ -211,10 +209,6 @@ class HomeActivity : ProtectedActivity() {
 
     private fun openMyBookings() {
         startActivity(Intent(this, MyBookingsActivity::class.java))
-    }
-
-    private fun comingSoon(feature: String) {
-        showMessage("$feature is coming soon")
     }
 
     private fun showMessage(message: String) {

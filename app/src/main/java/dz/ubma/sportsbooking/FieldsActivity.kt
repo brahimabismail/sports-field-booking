@@ -23,9 +23,6 @@ class FieldsActivity : ProtectedActivity() {
 
     private val TAG = "FIELDS_FLOW"
 
-    // true = adds the 3 sample fields the first time (only if the "fields"
-    // collection is empty). Set it back to false afterwards.
-    private val seedSampleData = true
 
     private lateinit var db: FirebaseFirestore
     private lateinit var viewModel: FieldsViewModel
@@ -109,9 +106,6 @@ class FieldsActivity : ProtectedActivity() {
         // Opened from the Home search box? Prefill the search text.
         intent.getStringExtra("search")?.let { etFieldSearch.setText(it) }
 
-        if (seedSampleData) {
-            SampleData.seedFieldsIfEmpty(db)
-        }
         observeViewModel()
     }
     private fun observeViewModel() {
