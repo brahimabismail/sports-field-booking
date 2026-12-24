@@ -58,14 +58,11 @@
 
             </LinearLayout>
 
-            <TextView
-                android:id="@+id/tvAdminNotification"
+            <include
+                android:id="@+id/btnNotifications"
+                layout="@layout/view_notification_bell"
                 android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="@drawable/bg_login_card"
-                android:gravity="center"
-                android:text="🔔"
-                android:textSize="22sp" />
+                android:layout_height="48dp" />
 
         </LinearLayout>
 

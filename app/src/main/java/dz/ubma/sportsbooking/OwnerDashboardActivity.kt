@@ -14,6 +14,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import dz.ubma.sportsbooking.data.model.Field
+import dz.ubma.sportsbooking.data.model.UserRole
 import dz.ubma.sportsbooking.data.repository.BookingRepository
 import dz.ubma.sportsbooking.data.repository.FieldRepository
 import dz.ubma.sportsbooking.ui.owner.OwnerDashboardViewModel
@@ -22,6 +23,7 @@ import dz.ubma.sportsbooking.ui.owner.OwnerDashboardViewModelFactory
 class OwnerDashboardActivity : ProtectedActivity() {
 
     private lateinit var viewModel: OwnerDashboardViewModel
+    private var notificationBell: NotificationBell? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -66,6 +68,8 @@ class OwnerDashboardActivity : ProtectedActivity() {
         btnBookings.setOnClickListener(openBookings)
         findViewById<View>(R.id.cardOwnerBookings).setOnClickListener(openBookings)
 
+        notificationBell = NotificationBell(this, ownerId, UserRole.OWNER)
+
         findViewById<View>(R.id.btnOwnerProfile).setOnClickListener {
             startActivity(Intent(this, ProfileActivity::class.java))
         }
@@ -104,16 +108,19 @@ class OwnerDashboardActivity : ProtectedActivity() {
     override fun onStart() {
         super.onStart()
         if (::viewModel.isInitialized) viewModel.startListening()
+        notificationBell?.startListening()
     }
 
     override fun onStop() {
         if (::viewModel.isInitialized) viewModel.stopListening()
+        notificationBell?.stopListening()
         super.onStop()
     }
 
     // Called by ProtectedActivity right before signing out
     override fun onBeforeLogout() {
         viewModel.stopListening()
+        notificationBell?.stopListening()
     }
 
     private fun confirmDelete(field: Field) {

@@ -1,5 +1,6 @@
 package dz.ubma.sportsbooking.data.repository
 
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import dz.ubma.sportsbooking.data.model.Field
@@ -95,7 +96,12 @@ class FieldRepository(
     ) {
         firestore.collection("fields")
             .document(fieldId)
-            .update(mapOf<String, Any>("status" to status))
+            .update(
+                mapOf<String, Any>(
+                    "status" to status,
+                    "statusChangedAt" to FieldValue.serverTimestamp()
+                )
+            )
             .addOnSuccessListener { onResult(null) }
             .addOnFailureListener { exception -> onResult(exception) }
     }

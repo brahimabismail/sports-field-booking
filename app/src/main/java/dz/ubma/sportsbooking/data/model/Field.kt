@@ -1,6 +1,7 @@
 
 package dz.ubma.sportsbooking.data.model
 
+import com.google.firebase.Timestamp
 import com.google.firebase.firestore.DocumentId
 
 data class Field(
@@ -19,7 +20,10 @@ data class Field(
 
     // Changed by an admin. Fields without a status existed before approvals: they are active
     var status: String = FieldStatus.ACTIVE,
-    var ownerBlocked: Boolean = false
+    var ownerBlocked: Boolean = false,
+
+    // Last time an admin approved or rejected the field
+    var statusChangedAt: Timestamp? = null
 ) {
     companion object {
         // Also used for fields created before working hours existed (see firestore.rules)

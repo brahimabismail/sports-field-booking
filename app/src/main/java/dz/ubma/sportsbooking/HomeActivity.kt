@@ -17,6 +17,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import dz.ubma.sportsbooking.data.model.Field
+import dz.ubma.sportsbooking.data.model.UserRole
 import dz.ubma.sportsbooking.data.model.isVisible
 import dz.ubma.sportsbooking.data.repository.UserRepository
 
@@ -33,6 +34,7 @@ class HomeActivity : ProtectedActivity() {
     private lateinit var drawerLayout: DrawerLayout
 
     private var fieldsListener: ListenerRegistration? = null
+    private var notificationBell: NotificationBell? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -78,8 +80,10 @@ class HomeActivity : ProtectedActivity() {
 
         setupDrawer()
 
-        // Header notifications button (screen not built yet)
-        findViewById<View>(R.id.btnNotifications).setOnClickListener { comingSoon("Notifications") }
+        // Header notifications button, with the number of new notifications
+        FirebaseAuth.getInstance().currentUser?.uid?.let { userId ->
+            notificationBell = NotificationBell(this, userId, UserRole.USER)
+        }
 
         // Bottom navigation (Home is the current screen)
         findViewById<View>(R.id.navBookings).setOnClickListener { openMyBookings() }
@@ -131,16 +135,19 @@ class HomeActivity : ProtectedActivity() {
             startListeningFields()
             showUserName()
         }
+        notificationBell?.startListening()
     }
 
     override fun onStop() {
         stopListeningFields()
+        notificationBell?.stopListening()
         super.onStop()
     }
 
     // Called by ProtectedActivity right before signing out
     override fun onBeforeLogout() {
         stopListeningFields()
+        notificationBell?.stopListening()
     }
 
     // Loads the first fields from Firestore, and updates them automatically

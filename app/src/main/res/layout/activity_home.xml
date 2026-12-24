@@ -70,17 +70,11 @@
                     </LinearLayout>
 
                     <!-- Notifications icon (gold bell) -->
-                    <ImageView
+                    <include
                         android:id="@+id/btnNotifications"
+                        layout="@layout/view_notification_bell"
                         android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:padding="11dp"
-                        android:src="@drawable/ic_notifications"
-                        android:tint="@color/color_primary"
-                        android:background="@color/background_card"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:contentDescription="Notifications"/>
+                        android:layout_height="48dp" />
                 </LinearLayout>
 
                 <!-- Hero Section -->
