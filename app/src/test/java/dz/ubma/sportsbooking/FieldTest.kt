@@ -38,6 +38,15 @@ class FieldTest {
     }
 
     @Test
+    fun newPlaceOnTheMap_needsNewApproval() {
+        val original = Field(name = "Stadium", status = FieldStatus.ACTIVE)
+        val moved = original.copy(latitude = 36.9, longitude = 7.76)
+
+        assertEquals(FieldStatus.PENDING, moved.statusAfterEdit(original))
+        assertEquals(FieldStatus.ACTIVE, moved.copy(price = 10).statusAfterEdit(moved))
+    }
+
+    @Test
     fun rejectedField_isSentAgainAfterAnyEdit() {
         val original = Field(name = "Stadium", status = FieldStatus.REJECTED)
         assertEquals(FieldStatus.PENDING, original.copy(price = 10).statusAfterEdit(original))

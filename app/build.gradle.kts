@@ -57,6 +57,9 @@ dependencies {
     implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
     implementation("com.github.bumptech.glide:glide:4.16.0")
 
+    // Map to choose the location of a field (OpenStreetMap, no key needed)
+    implementation("org.osmdroid:osmdroid-android:6.1.20")
+
 // Firebase Authentication
     implementation("com.google.firebase:firebase-auth")
 

@@ -17,6 +17,8 @@ fun Intent.putField(field: Field): Intent = apply {
     putExtra("field_open_hour", field.openHour)
     putExtra("field_close_hour", field.closeHour)
     putExtra("field_status", field.status)
+    field.latitude?.let { putExtra("field_latitude", it) }
+    field.longitude?.let { putExtra("field_longitude", it) }
 }
 
 fun Intent.getField(): Field = Field(
@@ -30,5 +32,10 @@ fun Intent.getField(): Field = Field(
     ownerId = getStringExtra("field_owner").orEmpty(),
     openHour = getLongExtra("field_open_hour", Field.DEFAULT_OPEN_HOUR),
     closeHour = getLongExtra("field_close_hour", Field.DEFAULT_CLOSE_HOUR),
-    status = getStringExtra("field_status") ?: FieldStatus.ACTIVE
+    status = getStringExtra("field_status") ?: FieldStatus.ACTIVE,
+    latitude = getOptionalDouble("field_latitude"),
+    longitude = getOptionalDouble("field_longitude")
 )
+
+private fun Intent.getOptionalDouble(name: String): Double? =
+    if (hasExtra(name)) getDoubleExtra(name, 0.0) else null

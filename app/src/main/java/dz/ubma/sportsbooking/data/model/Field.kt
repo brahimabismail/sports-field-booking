@@ -18,6 +18,10 @@ data class Field(
     var openHour: Long = DEFAULT_OPEN_HOUR,
     var closeHour: Long = DEFAULT_CLOSE_HOUR,
 
+    // Exact place chosen on the map by the owner (optional)
+    var latitude: Double? = null,
+    var longitude: Double? = null,
+
     // Changed by an admin. Fields without a status existed before approvals: they are active
     var status: String = FieldStatus.ACTIVE,
     var ownerBlocked: Boolean = false,

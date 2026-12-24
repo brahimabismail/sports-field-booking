@@ -34,7 +34,7 @@ class FieldRepository(
             return
         }
 
-        val newField = hashMapOf(
+        val newField = hashMapOf<String, Any>(
             "name" to field.name,
             "location" to field.location,
             "price" to field.price,
@@ -47,6 +47,7 @@ class FieldRepository(
             // An admin has to approve it before customers can see it
             "status" to FieldStatus.PENDING
         )
+        newField.putAll(mapPoint(field))
 
         firestore.collection("fields")
             .add(newField)
@@ -76,6 +77,8 @@ class FieldRepository(
             "closeHour" to field.closeHour
         )
 
+        changes.putAll(mapPoint(field))
+
         val status = field.statusAfterEdit(original)
         if (status != original.status) {
             changes["status"] = status
@@ -86,6 +89,14 @@ class FieldRepository(
             .update(changes)
             .addOnSuccessListener { onResult(null) }
             .addOnFailureListener { exception -> onResult(exception) }
+    }
+
+    /** The place chosen on the map, or nothing if the owner did not choose one. */
+    private fun mapPoint(field: Field): Map<String, Any> {
+        val latitude = field.latitude ?: return emptyMap()
+        val longitude = field.longitude ?: return emptyMap()
+
+        return mapOf("latitude" to latitude, "longitude" to longitude)
     }
 
     /** Admin only: approves or rejects a field. */

@@ -14,7 +14,7 @@
 - متابعة الحجوزات وإلغاؤها قبل بدايتها، ومعرفة سبب الرفض.
 
 ### 🏟️ صاحب الملعب (Owner)
-- إضافة ملاعبه وتعديلها وحذفها، وتحديد السعر وساعات العمل.
+- إضافة ملاعبه وتعديلها وحذفها، وتحديد السعر وساعات العمل واختيار الموقع على الخريطة.
 - قبول طلبات الحجز أو رفضها مع ذكر السبب. عند قبول طلب، تُرفض الطلبات المتداخلة معه تلقائيًا.
 - إلغاء حجز مقبول قبل بدايته، مع ذكر السبب للزبون.
 - إحصائيات: مداخيل الشهر والمداخيل الكلية والحجوزات القادمة.
@@ -39,6 +39,7 @@
 | الحسابات | Firebase Authentication |
 | قاعدة البيانات | Cloud Firestore |
 | الصور | Glide (روابط إنترنت) |
+| الخريطة | osmdroid + OpenStreetMap |
 | الاختبارات | JUnit |
 
 ## 📁 بنية الكود
@@ -57,7 +58,7 @@ firestore.rules                 قواعد الأمان
 | المجموعة | الحقول |
 |---|---|
 | `users` | `uid`, `fullName`, `email`, `phone`, `role`, `status`, `createdAt` |
-| `fields` | `name`, `location`, `price`, `description`, `imageUrl`, `capacity`, `openHour`, `closeHour`, `ownerId`, `status`, `ownerBlocked`, `statusChangedAt` |
+| `fields` | `name`, `location`, `price`, `description`, `imageUrl`, `capacity`, `openHour`, `closeHour`, `latitude`, `longitude`, `ownerId`, `status`, `ownerBlocked`, `statusChangedAt` |
 | `bookings` | `fieldId`, `fieldName`, `fieldLocation`, `fieldImageUrl`, `userId`, `ownerId`, `customerName`, `customerEmail`, `bookingDate`, `startTime`, `endTime`, `startHour`, `durationHours`, `totalPrice`, `status`, `rejectionReason`, `cancellationReason`, `createdAt`, `updatedAt` |
 | `bookings/{id}/contacts` | `phone` |
 | `bookingSlots` | `bookingId`, `fieldId`, `bookingDate`, `hour` |

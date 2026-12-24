@@ -11,6 +11,7 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.ViewModelProvider
 import com.bumptech.glide.Glide
@@ -37,12 +38,29 @@ abstract class FieldFormActivity : ProtectedActivity() {
     protected lateinit var etDescription: EditText
     protected lateinit var ivPreview: ImageView
     protected lateinit var btnImage: View
+    protected lateinit var btnMap: Button
     protected lateinit var btnSave: Button
 
     private lateinit var viewModel: FieldFormViewModel
 
     protected var imageUrl = ""
         private set
+
+    // Exact place chosen on the map (optional)
+    private var latitude: Double? = null
+    private var longitude: Double? = null
+
+    private val pickLocation = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val data = result.data
+        if (result.resultCode == RESULT_OK && data != null) {
+            showMapPoint(
+                data.getDoubleExtra(PickLocationActivity.EXTRA_LATITUDE, 0.0),
+                data.getDoubleExtra(PickLocationActivity.EXTRA_LONGITUDE, 0.0)
+            )
+        }
+    }
 
     /** Sets the layout and assigns all the views above. */
     protected abstract fun bindViews()
@@ -73,10 +91,28 @@ abstract class FieldFormActivity : ProtectedActivity() {
 
         if (savedInstanceState == null) {
             showImage("")
+            showMapPoint(originalField()?.latitude, originalField()?.longitude)
             fillForm()
         } else {
-            // Screen rotated: Android restores the texts, we restore the image
+            // Screen rotated: Android restores the texts, we restore the image and the place
             showImage(savedInstanceState.getString(KEY_IMAGE_URL).orEmpty())
+            if (savedInstanceState.containsKey(KEY_LATITUDE)) {
+                showMapPoint(
+                    savedInstanceState.getDouble(KEY_LATITUDE),
+                    savedInstanceState.getDouble(KEY_LONGITUDE)
+                )
+            }
+        }
+
+        btnMap.setOnClickListener {
+            pickLocation.launch(
+                PickLocationActivity.newIntent(
+                    this,
+                    etLocation.text.toString().trim(),
+                    latitude,
+                    longitude
+                )
+            )
         }
 
         btnImage.setOnClickListener { askImageLink() }
@@ -106,6 +142,19 @@ abstract class FieldFormActivity : ProtectedActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(KEY_IMAGE_URL, imageUrl)
+        latitude?.let { outState.putDouble(KEY_LATITUDE, it) }
+        longitude?.let { outState.putDouble(KEY_LONGITUDE, it) }
+    }
+
+    private fun showMapPoint(latitude: Double?, longitude: Double?) {
+        this.latitude = latitude
+        this.longitude = longitude
+
+        btnMap.text = if (latitude != null && longitude != null) {
+            "✓ LOCATION SELECTED - CHANGE"
+        } else {
+            "CHOOSE ON MAP"
+        }
     }
 
     protected fun showImage(url: String) {
@@ -176,7 +225,9 @@ abstract class FieldFormActivity : ProtectedActivity() {
                 imageUrl = imageUrl,
                 capacity = capacity,
                 openHour = openHour,
-                closeHour = closeHour
+                closeHour = closeHour,
+                latitude = latitude,
+                longitude = longitude
             )
         }
         return null
@@ -237,5 +288,7 @@ abstract class FieldFormActivity : ProtectedActivity() {
 
     companion object {
         private const val KEY_IMAGE_URL = "image_url"
+        private const val KEY_LATITUDE = "map_latitude"
+        private const val KEY_LONGITUDE = "map_longitude"
     }
 }

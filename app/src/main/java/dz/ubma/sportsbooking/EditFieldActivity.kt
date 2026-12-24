@@ -20,6 +20,7 @@ class EditFieldActivity : FieldFormActivity() {
         etDescription = findViewById(R.id.etEditFieldDescription)
         ivPreview = findViewById(R.id.ivEditFieldPreview)
         btnImage = findViewById(R.id.btnChangeFieldImage)
+        btnMap = findViewById(R.id.btnEditFieldMap)
         btnSave = findViewById(R.id.btnSaveFieldChanges)
     }
 

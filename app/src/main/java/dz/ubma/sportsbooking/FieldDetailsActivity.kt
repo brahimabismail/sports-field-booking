@@ -54,7 +54,7 @@ class FieldDetailsActivity : ProtectedActivity() {
         findViewById<TextView>(R.id.tvFieldHours).text =
             "Open: ${BookingFormat.hour(field.openHour.toInt())} - " +
                     BookingFormat.hour(field.closeHour.toInt())
-        findViewById<Button>(R.id.btnOpenMap).setOnClickListener { openMap(field.location) }
+        findViewById<Button>(R.id.btnOpenMap).setOnClickListener { openMap(field) }
 
         btnBack.setOnClickListener {
             finish()

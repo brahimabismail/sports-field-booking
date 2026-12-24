@@ -15,6 +15,8 @@ object FieldStatus {
 fun Field.statusAfterEdit(original: Field): String {
     val hasImportantChange = name != original.name ||
             location != original.location ||
+            latitude != original.latitude ||
+            longitude != original.longitude ||
             description != original.description ||
             imageUrl != original.imageUrl
 

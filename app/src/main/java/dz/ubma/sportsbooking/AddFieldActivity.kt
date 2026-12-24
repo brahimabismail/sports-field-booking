@@ -18,6 +18,7 @@ class AddFieldActivity : FieldFormActivity() {
         etDescription = findViewById(R.id.etFieldDescription)
         ivPreview = findViewById(R.id.ivFieldPreview)
         btnImage = findViewById(R.id.btnSelectImage)
+        btnMap = findViewById(R.id.btnFieldMap)
         btnSave = findViewById(R.id.btnAddField)
     }
 
