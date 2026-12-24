@@ -42,8 +42,9 @@ class AdminBookingsActivity : AdminListActivity<AdminBooking>() {
                 BookingFormat.dateTime(booking),
                 "Duration: ${BookingFormat.duration(booking.durationHours)}",
                 "Price: ${booking.totalPrice} DA",
-                "Status: ${booking.shownStatus}"
-            )
+                "Status: ${booking.shownStatus}",
+                if (booking.rejectionReason.isBlank()) "" else "Reason: ${booking.rejectionReason}"
+            ).filter { it.isNotEmpty() }
         )
     }
 

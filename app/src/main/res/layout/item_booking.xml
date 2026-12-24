@@ -154,6 +154,28 @@
 
     </LinearLayout>
 
+    <!-- Reason of the rejection -->
+    <TextView
+        android:id="@+id/tvItemBookingReason"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:textColor="@color/error_color"
+        android:textSize="13sp"
+        android:visibility="gone" />
+
+    <!-- Shown only for an accepted booking with a phone number -->
+    <Button
+        android:id="@+id/btnCallOwner"
+        android:layout_width="match_parent"
+        android:layout_height="46dp"
+        android:layout_marginTop="13dp"
+        android:backgroundTint="@color/button_primary"
+        android:text="CALL THE OWNER"
+        android:textColor="@color/background_main"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
     <!-- Cancel (hidden when the booking is closed or has started) -->
     <Button
         android:id="@+id/btnCancelBooking"

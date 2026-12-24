@@ -12,13 +12,17 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import dz.ubma.sportsbooking.data.model.Booking
+import dz.ubma.sportsbooking.data.model.BookingStatus
 import dz.ubma.sportsbooking.data.model.canBeCancelled
 import dz.ubma.sportsbooking.data.model.shownStatus
 
 /** The bookings of the signed-in customer. */
 class MyBookingAdapter(
-    private val onCancelClick: (Booking) -> Unit
+    private val onCancelClick: (Booking) -> Unit,
+    private val onCallClick: (String) -> Unit
 ) : ListAdapter<Booking, MyBookingAdapter.MyBookingViewHolder>(DIFF) {
+
+    private var phones: Map<String, String> = emptyMap()
 
     class MyBookingViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val ivField: ImageView = view.findViewById(R.id.ivItemBookingFieldImage)
@@ -29,6 +33,8 @@ class MyBookingAdapter(
         val tvTime: TextView = view.findViewById(R.id.tvItemBookingTime)
         val tvDuration: TextView = view.findViewById(R.id.tvItemBookingDuration)
         val tvPrice: TextView = view.findViewById(R.id.tvItemBookingTotalPrice)
+        val tvReason: TextView = view.findViewById(R.id.tvItemBookingReason)
+        val btnCall: Button = view.findViewById(R.id.btnCallOwner)
         val btnCancel: Button = view.findViewById(R.id.btnCancelBooking)
     }
 
@@ -61,6 +67,22 @@ class MyBookingAdapter(
 
         holder.btnCancel.visibility = if (booking.canBeCancelled()) View.VISIBLE else View.GONE
         holder.btnCancel.setOnClickListener { onCancelClick(booking) }
+
+        val hasReason = booking.status == BookingStatus.REJECTED &&
+                booking.rejectionReason.isNotBlank()
+        holder.tvReason.visibility = if (hasReason) View.VISIBLE else View.GONE
+        holder.tvReason.text = "Reason: ${booking.rejectionReason}"
+
+        // Known only for an accepted booking, if the other person added a phone number
+        val phone = phones[booking.id]
+        holder.btnCall.visibility = if (phone != null) View.VISIBLE else View.GONE
+        holder.btnCall.setOnClickListener { phone?.let(onCallClick) }
+    }
+
+    /** Booking id -> phone number of the other person. */
+    fun setPhones(phones: Map<String, String>) {
+        this.phones = phones
+        notifyDataSetChanged()
     }
 
     companion object {

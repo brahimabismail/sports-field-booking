@@ -1,7 +1,11 @@
 package dz.ubma.sportsbooking
 
 import android.os.Bundle
+import android.text.InputFilter
+import android.text.InputType
 import android.view.View
+import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
@@ -14,6 +18,7 @@ import dz.ubma.sportsbooking.data.model.Booking
 import dz.ubma.sportsbooking.data.model.BookingStatus
 import dz.ubma.sportsbooking.data.model.shownStatus
 import dz.ubma.sportsbooking.data.repository.BookingRepository
+import dz.ubma.sportsbooking.data.repository.UserRepository
 import dz.ubma.sportsbooking.ui.owner.OwnerBookingsViewModel
 import dz.ubma.sportsbooking.ui.owner.OwnerBookingsViewModelFactory
 
@@ -39,8 +44,10 @@ class OwnerBookingsActivity : ProtectedActivity() {
 
         setContentView(R.layout.activity_owner_bookings)
 
+        val db = FirebaseFirestore.getInstance()
         val factory = OwnerBookingsViewModelFactory(
-            BookingRepository(FirebaseFirestore.getInstance()),
+            BookingRepository(db),
+            UserRepository(db),
             ownerId
         )
         viewModel = ViewModelProvider(this, factory)[OwnerBookingsViewModel::class.java]
@@ -49,9 +56,8 @@ class OwnerBookingsActivity : ProtectedActivity() {
             onAcceptClick = { booking ->
                 confirm("Accept booking", "Accept", booking) { viewModel.accept(booking) }
             },
-            onRejectClick = { booking ->
-                confirm("Reject booking", "Reject", booking) { viewModel.reject(booking) }
-            }
+            onRejectClick = { booking -> askReason(booking) },
+            onCallClick = { phone -> openDialer(phone) }
         )
         val rvOwnerBookings = findViewById<RecyclerView>(R.id.rvOwnerBookings)
         rvOwnerBookings.layoutManager = LinearLayoutManager(this)
@@ -72,6 +78,8 @@ class OwnerBookingsActivity : ProtectedActivity() {
             adapter.submitList(bookings)
             layoutEmpty.visibility = if (bookings.isEmpty()) View.VISIBLE else View.GONE
         }
+
+        viewModel.phones.observe(this) { adapter.setPhones(it) }
 
         viewModel.message.observe(this) { message ->
             if (message != null) {
@@ -117,6 +125,34 @@ class OwnerBookingsActivity : ProtectedActivity() {
                 getColor(if (isSelected) R.color.button_primary else R.color.text_secondary)
             )
         }
+    }
+
+    private fun askReason(booking: Booking) {
+        val input = EditText(this).apply {
+            hint = "Reason (optional)"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            // Same limit as in firestore.rules
+            filters = arrayOf<InputFilter>(InputFilter.LengthFilter(200))
+        }
+
+        val margin = (20 * resources.displayMetrics.density).toInt()
+        val container = FrameLayout(this).apply {
+            setPadding(margin, 0, margin, 0)
+            addView(input)
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle("Reject booking")
+            .setMessage(
+                "${booking.customerName}\n${BookingFormat.dateTime(booking)}\n\n" +
+                        "The customer will see the reason."
+            )
+            .setView(container)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Reject") { _, _ ->
+                viewModel.reject(booking, input.text.toString().trim())
+            }
+            .show()
     }
 
     private fun confirm(title: String, action: String, booking: Booking, onConfirmed: () -> Unit) {

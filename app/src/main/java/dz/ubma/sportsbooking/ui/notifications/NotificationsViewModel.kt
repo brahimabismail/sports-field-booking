@@ -130,7 +130,11 @@ class NotificationsViewModel(
         return bookingNotification(
             booking,
             title,
-            booking.fieldName,
+            if (booking.rejectionReason.isBlank()) {
+                booking.fieldName
+            } else {
+                "${booking.fieldName}\nReason: ${booking.rejectionReason}"
+            },
             NotificationTarget.MY_BOOKINGS
         )
     }

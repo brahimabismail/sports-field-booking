@@ -27,6 +27,10 @@ class MyBookingsViewModel(
     private val _message = MutableLiveData<String?>()
     val message: LiveData<String?> = _message
 
+    // The owner's number, for the accepted bookings
+    private val contactPhones = ContactPhones(repository) { it.ownerId }
+    val phones: LiveData<Map<String, String>> = contactPhones.phones
+
     private var allBookings: List<Booking>? = null
     private var listener: ListenerRegistration? = null
     private var isBusy = false
@@ -40,6 +44,7 @@ class MyBookingsViewModel(
                 _message.value = "Could not load your bookings."
             } else {
                 allBookings = bookings.orEmpty()
+                contactPhones.load(bookings.orEmpty())
                 showTab()
             }
         }

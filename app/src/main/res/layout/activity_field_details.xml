@@ -93,6 +93,17 @@
                 android:textColor="@color/text_secondary"
                 android:layout_marginTop="7dp" />
 
+            <Button
+                android:id="@+id/btnOpenMap"
+                android:layout_width="wrap_content"
+                android:layout_height="46dp"
+                android:layout_marginTop="10dp"
+                android:text="OPEN IN MAPS"
+                android:textColor="@color/color_primary"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:backgroundTint="@color/background_card" />
+
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -112,6 +123,17 @@
                 android:padding="15dp"
                 android:background="@color/background_card"
                 android:layout_marginTop="12dp" />
+
+            <TextView
+                android:id="@+id/tvFieldHours"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Open: 08:00 - 23:00"
+                android:textSize="16sp"
+                android:textColor="@color/text_primary"
+                android:padding="15dp"
+                android:background="@color/background_card"
+                android:layout_marginTop="8dp" />
 
             <TextView
                 android:layout_width="wrap_content"

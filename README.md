@@ -9,13 +9,14 @@
 ### 👤 المستخدم (User)
 - إنشاء حساب، وتسجيل الدخول، واستعادة كلمة المرور.
 - تصفح الملاعب والبحث بالاسم أو الموقع، والتصفية حسب عدد اللاعبين (5 أو 7 أو 11).
-- عرض تفاصيل الملعب: الصورة والسعر والموقع والوصف.
+- عرض تفاصيل الملعب: الصورة والسعر والوصف وساعات العمل، وفتح موقعه في خرائط Google.
 - إرسال طلب حجز من ساعة إلى 3 ساعات، خلال 30 يومًا القادمة.
-- متابعة الحجوزات وإلغاؤها قبل بدايتها.
+- متابعة الحجوزات وإلغاؤها قبل بدايتها، ومعرفة سبب الرفض.
 
 ### 🏟️ صاحب الملعب (Owner)
 - إضافة ملاعبه وتعديلها وحذفها، وتحديد السعر وساعات العمل.
-- قبول طلبات الحجز أو رفضها. عند قبول طلب، تُرفض الطلبات المتداخلة معه تلقائيًا.
+- قبول طلبات الحجز أو رفضها مع ذكر السبب. عند قبول طلب، تُرفض الطلبات المتداخلة معه تلقائيًا.
+- إحصائيات: مداخيل الشهر والمداخيل الكلية والحجوزات القادمة.
 
 ### 🔐 المسؤول (Admin)
 - قبول الملاعب الجديدة أو رفضها قبل ظهورها للمستخدمين.
@@ -24,6 +25,7 @@
 
 ### 🔔 مشترك
 - إشعارات داخل التطبيق حسب نوع الحساب.
+- الاتصال الهاتفي بين الزبون وصاحب الملعب بعد قبول الحجز فقط.
 - ملف شخصي: تعديل الاسم والهاتف، وتغيير كلمة المرور برابط عبر البريد.
 
 ## ⚙️ التقنيات
@@ -55,7 +57,8 @@ firestore.rules                 قواعد الأمان
 |---|---|
 | `users` | `uid`, `fullName`, `email`, `phone`, `role`, `status`, `createdAt` |
 | `fields` | `name`, `location`, `price`, `description`, `imageUrl`, `capacity`, `openHour`, `closeHour`, `ownerId`, `status`, `ownerBlocked`, `statusChangedAt` |
-| `bookings` | `fieldId`, `fieldName`, `fieldLocation`, `fieldImageUrl`, `userId`, `ownerId`, `customerName`, `customerEmail`, `bookingDate`, `startTime`, `endTime`, `startHour`, `durationHours`, `totalPrice`, `status`, `createdAt`, `updatedAt` |
+| `bookings` | `fieldId`, `fieldName`, `fieldLocation`, `fieldImageUrl`, `userId`, `ownerId`, `customerName`, `customerEmail`, `bookingDate`, `startTime`, `endTime`, `startHour`, `durationHours`, `totalPrice`, `status`, `rejectionReason`, `createdAt`, `updatedAt` |
+| `bookings/{id}/contacts` | `phone` |
 | `bookingSlots` | `bookingId`, `fieldId`, `bookingDate`, `hour` |
 
 - `role`: ‏`user` أو `owner` أو `admin`

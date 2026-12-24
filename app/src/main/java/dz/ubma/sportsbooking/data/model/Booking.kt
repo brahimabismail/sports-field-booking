@@ -36,6 +36,9 @@ data class Booking(
     // Booking status
     var status: String = BookingStatus.PENDING,
 
+    // Written by the owner when rejecting (optional)
+    var rejectionReason: String = "",
+
     // Timestamps
     @ServerTimestamp
     var createdAt: Timestamp? = null,

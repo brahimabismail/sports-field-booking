@@ -15,8 +15,11 @@ import dz.ubma.sportsbooking.data.model.shownStatus
 /** Booking requests received by a field owner. */
 class OwnerBookingAdapter(
     private val onAcceptClick: (Booking) -> Unit,
-    private val onRejectClick: (Booking) -> Unit
+    private val onRejectClick: (Booking) -> Unit,
+    private val onCallClick: (String) -> Unit
 ) : ListAdapter<Booking, OwnerBookingAdapter.OwnerBookingViewHolder>(DIFF) {
+
+    private var phones: Map<String, String> = emptyMap()
 
     class OwnerBookingViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val tvCustomer: TextView = view.findViewById(R.id.tvOwnerBookingCustomerName)
@@ -27,6 +30,7 @@ class OwnerBookingAdapter(
         val tvPrice: TextView = view.findViewById(R.id.tvOwnerBookingPrice)
         val tvStatus: TextView = view.findViewById(R.id.tvOwnerBookingStatus)
         val layoutActions: View = view.findViewById(R.id.layoutOwnerBookingActions)
+        val btnCall: Button = view.findViewById(R.id.btnCallCustomer)
         val btnAccept: Button = view.findViewById(R.id.btnAcceptOwnerBooking)
         val btnReject: Button = view.findViewById(R.id.btnRejectOwnerBooking)
     }
@@ -57,6 +61,17 @@ class OwnerBookingAdapter(
             if (booking.shownStatus == BookingStatus.PENDING) View.VISIBLE else View.GONE
         holder.btnAccept.setOnClickListener { onAcceptClick(booking) }
         holder.btnReject.setOnClickListener { onRejectClick(booking) }
+
+        // Known only for an accepted booking, if the other person added a phone number
+        val phone = phones[booking.id]
+        holder.btnCall.visibility = if (phone != null) View.VISIBLE else View.GONE
+        holder.btnCall.setOnClickListener { phone?.let(onCallClick) }
+    }
+
+    /** Booking id -> phone number of the other person. */
+    fun setPhones(phones: Map<String, String>) {
+        this.phones = phones
+        notifyDataSetChanged()
     }
 
     companion object {

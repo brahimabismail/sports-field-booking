@@ -8,6 +8,7 @@ import com.google.firebase.firestore.ListenerRegistration
 import dz.ubma.sportsbooking.data.model.Booking
 import dz.ubma.sportsbooking.data.model.BookingStatus
 import dz.ubma.sportsbooking.data.model.Field
+import dz.ubma.sportsbooking.data.model.OwnerStats
 import dz.ubma.sportsbooking.data.model.isUpcoming
 import dz.ubma.sportsbooking.data.model.shownStatus
 import dz.ubma.sportsbooking.data.repository.BookingRepository
@@ -25,6 +26,10 @@ class OwnerDashboardViewModel(
     // null = the number could not be loaded
     private val _bookingsCount = MutableLiveData<Int?>()
     val bookingsCount: LiveData<Int?> = _bookingsCount
+
+    // null = the numbers could not be loaded
+    private val _stats = MutableLiveData<OwnerStats?>()
+    val stats: LiveData<OwnerStats?> = _stats
 
     private val _pendingCount = MutableLiveData<Int>()
     val pendingCount: LiveData<Int> = _pendingCount
@@ -57,6 +62,7 @@ class OwnerDashboardViewModel(
         bookingsListener = bookingRepository.listenToOwnerBookings(ownerId) { result, error ->
             bookings = if (error != null) null else result.orEmpty()
             _bookingsCount.value = bookings?.size
+            _stats.value = bookings?.let { OwnerStats.of(it) }
             _pendingCount.value =
                 bookings.orEmpty().count { it.shownStatus == BookingStatus.PENDING }
         }

@@ -125,6 +125,16 @@ service cloud.firestore {
           && data.totalPrice == field.price * data.durationHours;
     }
 
+    function rejection() {
+      return resource.data.status == "PENDING"
+          && request.resource.data.status == "REJECTED"
+          && request.resource.data.updatedAt == request.time
+          && request.resource.data.get("rejectionReason", "") is string
+          && request.resource.data.get("rejectionReason", "").size() <= 200
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(["status", "updatedAt", "rejectionReason"]);
+    }
+
     // Only the status changes, together with the time of the change.
     function statusChange(oldStatus, newStatus) {
       return resource.data.status == oldStatus
@@ -241,10 +251,10 @@ service cloud.firestore {
                     && slotHeld(resource.data, bookingId, 1)
                     && slotHeld(resource.data, bookingId, 2);
 
-      // The owner rejects.
+      // The owner rejects, with an optional reason.
       allow update: if isActive()
                     && resource.data.ownerId == request.auth.uid
-                    && statusChange("PENDING", "REJECTED");
+                    && rejection();
 
       // The customer cancels a request, or an accepted booking (frees its hours).
       allow update: if isActive()
@@ -259,6 +269,36 @@ service cloud.firestore {
                     && slotReleased(resource.data, 2);
 
       allow delete: if false;
+
+      // Phone numbers of the customer and of the owner. The document id is the user id.
+      match /contacts/{contactId} {
+        // The other person can read the number only once the booking is accepted.
+        allow read: if isActive()
+                    && (contactId == request.auth.uid
+                        || (booking().status == "CONFIRMED"
+                            && (booking().userId == request.auth.uid
+                                || booking().ownerId == request.auth.uid)));
+
+        // Each person writes only their own number.
+        allow create, update: if isActive()
+                              && contactId == request.auth.uid
+                              && (bookingAfter().userId == request.auth.uid
+                                  || bookingAfter().ownerId == request.auth.uid)
+                              && request.resource.data.keys().hasOnly(["phone"])
+                              && request.resource.data.phone is string
+                              && request.resource.data.phone.size() <= 30;
+
+        allow delete: if false;
+
+        function booking() {
+          return get(/databases/$(database)/documents/bookings/$(bookingId)).data;
+        }
+
+        // The booking may be created in the same operation.
+        function bookingAfter() {
+          return getAfter(/databases/$(database)/documents/bookings/$(bookingId)).data;
+        }
+      }
     }
 
     // ---------- Booked hours ----------

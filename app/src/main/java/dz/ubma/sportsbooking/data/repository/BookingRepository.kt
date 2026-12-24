@@ -24,6 +24,7 @@ class BookingRepository(
     // 1. Create a new booking request
     fun createBooking(
         booking: Booking,
+        customerPhone: String,
         onResult: (String?, Exception?) -> Unit
     ) {
 
@@ -89,8 +90,15 @@ class BookingRepository(
             "updatedAt" to FieldValue.serverTimestamp()
         )
 
-        // Save request in Firestore
-        bookingRef.set(newBooking)
+        // Save the request and the phone number together in Firestore
+        val batch = firestore.batch()
+        batch.set(bookingRef, newBooking)
+
+        if (customerPhone.isNotBlank()) {
+            batch.set(contactRef(bookingRef.id, booking.userId), contact(customerPhone))
+        }
+
+        batch.commit()
             .addOnSuccessListener {
                 onResult(bookingRef.id, null)
             }
@@ -173,6 +181,7 @@ class BookingRepository(
      */
     fun acceptBooking(
         bookingId: String,
+        ownerPhone: String,
         onResult: (AcceptResult?, Exception?) -> Unit
     ) {
         val bookingRef = bookingsCollection.document(bookingId)
@@ -206,18 +215,44 @@ class BookingRepository(
                 )
             }
 
+            if (ownerPhone.isNotBlank()) {
+                transaction.set(contactRef(bookingId, booking.ownerId), contact(ownerPhone))
+            }
+
             AcceptResult.ACCEPTED
         }
             .addOnSuccessListener { result -> onResult(result, null) }
             .addOnFailureListener { exception -> onResult(null, exception) }
     }
 
+    /** Phone number of one of the two people of an accepted booking, or null. */
+    fun getContactPhone(
+        bookingId: String,
+        userId: String,
+        onResult: (String?, Exception?) -> Unit
+    ) {
+        contactRef(bookingId, userId)
+            .get()
+            .addOnSuccessListener { document -> onResult(document.getString("phone"), null) }
+            .addOnFailureListener { exception -> onResult(null, exception) }
+    }
+
+    /**
+     * The phone numbers are not in the booking itself: firestore.rules lets the other
+     * person read them only once the booking is accepted.
+     */
+    private fun contactRef(bookingId: String, userId: String): DocumentReference =
+        bookingsCollection.document(bookingId).collection("contacts").document(userId)
+
+    private fun contact(phone: String) = hashMapOf<String, Any>("phone" to phone)
+
     fun rejectBooking(
         bookingId: String,
+        reason: String,
         onResult: (Exception?) -> Unit
     ) {
         bookingsCollection.document(bookingId)
-            .update(statusChange(BookingStatus.REJECTED))
+            .update(statusChange(BookingStatus.REJECTED) + ("rejectionReason" to reason))
             .addOnSuccessListener { onResult(null) }
             .addOnFailureListener { exception -> onResult(exception) }
     }

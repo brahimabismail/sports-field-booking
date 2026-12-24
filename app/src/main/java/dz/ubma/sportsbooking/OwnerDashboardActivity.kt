@@ -88,6 +88,15 @@ class OwnerDashboardActivity : ProtectedActivity() {
             tvBookingsCount.text = count?.toString() ?: "–"
         }
 
+        viewModel.stats.observe(this) { stats ->
+            findViewById<TextView>(R.id.tvOwnerMonthIncome).text =
+                stats?.let { "${it.monthIncome} DA" } ?: "–"
+            findViewById<TextView>(R.id.tvOwnerTotalIncome).text =
+                stats?.let { "${it.totalIncome} DA" } ?: "–"
+            findViewById<TextView>(R.id.tvOwnerUpcomingCount).text =
+                stats?.upcomingCount?.toString() ?: "–"
+        }
+
         viewModel.pendingCount.observe(this) { count ->
             btnBookings.text =
                 if (count > 0) "MANAGE BOOKINGS ($count PENDING)" else "MANAGE BOOKINGS"

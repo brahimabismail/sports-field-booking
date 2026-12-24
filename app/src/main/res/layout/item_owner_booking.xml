@@ -86,6 +86,18 @@
         android:textSize="11sp"
         android:textStyle="bold" />
 
+    <!-- Shown only for an accepted booking with a phone number -->
+    <Button
+        android:id="@+id/btnCallCustomer"
+        android:layout_width="match_parent"
+        android:layout_height="46dp"
+        android:layout_marginTop="13dp"
+        android:backgroundTint="@color/button_primary"
+        android:text="CALL THE CUSTOMER"
+        android:textColor="@color/background_main"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
     <!-- Action Buttons -->
     <LinearLayout
         android:id="@+id/layoutOwnerBookingActions"

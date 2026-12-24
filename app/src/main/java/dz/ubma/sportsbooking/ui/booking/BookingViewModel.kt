@@ -10,6 +10,7 @@ import dz.ubma.sportsbooking.BookingFormat
 import dz.ubma.sportsbooking.data.model.Booking
 import dz.ubma.sportsbooking.data.model.BookingRules
 import dz.ubma.sportsbooking.data.model.Field
+import dz.ubma.sportsbooking.data.model.UserProfile
 import dz.ubma.sportsbooking.data.model.isUpcoming
 import dz.ubma.sportsbooking.data.model.overlaps
 import dz.ubma.sportsbooking.data.repository.BookingRepository
@@ -141,18 +142,18 @@ class BookingViewModel(
                     _isSending.value = false
                     _message.value = "You already have a request or a booking for this time."
                 }
-                else -> loadNameAndSave(date, start, duration)
+                else -> loadProfileAndSave(date, start, duration)
             }
         }
     }
 
-    private fun loadNameAndSave(date: LocalDate, start: Int, duration: Int) {
-        userRepository.getFullName(userId) { name, error ->
-            if (error != null || name.isNullOrBlank()) {
-                Log.e(TAG, "Loading the customer name failed", error)
+    private fun loadProfileAndSave(date: LocalDate, start: Int, duration: Int) {
+        userRepository.getProfile(userId) { profile, error ->
+            if (error != null || profile == null || profile.fullName.isBlank()) {
+                Log.e(TAG, "Loading the customer profile failed", error)
                 onFailed()
             } else {
-                save(date, start, duration, name)
+                save(date, start, duration, profile)
             }
         }
     }
@@ -161,7 +162,7 @@ class BookingViewModel(
         _message.value = null
     }
 
-    private fun save(date: LocalDate, start: Int, duration: Int, customerName: String) {
+    private fun save(date: LocalDate, start: Int, duration: Int, customer: UserProfile) {
         val booking = Booking(
             fieldId = field.id,
             fieldName = field.name,
@@ -169,7 +170,7 @@ class BookingViewModel(
             fieldImageUrl = field.imageUrl,
             userId = userId,
             ownerId = field.ownerId,
-            customerName = customerName,
+            customerName = customer.fullName,
             customerEmail = userEmail,
             bookingDate = date.toString(),
             startTime = BookingFormat.hour(start),
@@ -179,7 +180,7 @@ class BookingViewModel(
             totalPrice = field.price * duration
         )
 
-        bookingRepository.createBooking(booking) { bookingId, error ->
+        bookingRepository.createBooking(booking, customer.phone) { bookingId, error ->
             if (error != null || bookingId == null) {
                 Log.e(TAG, "Saving the booking failed", error)
                 onFailed()

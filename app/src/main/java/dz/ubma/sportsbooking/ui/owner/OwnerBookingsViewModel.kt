@@ -13,9 +13,12 @@ import dz.ubma.sportsbooking.data.model.overlaps
 import dz.ubma.sportsbooking.data.model.shownStatus
 import dz.ubma.sportsbooking.data.repository.AcceptResult
 import dz.ubma.sportsbooking.data.repository.BookingRepository
+import dz.ubma.sportsbooking.data.repository.UserRepository
+import dz.ubma.sportsbooking.ui.booking.ContactPhones
 
 class OwnerBookingsViewModel(
     private val repository: BookingRepository,
+    private val userRepository: UserRepository,
     private val ownerId: String
 ) : ViewModel() {
 
@@ -34,6 +37,10 @@ class OwnerBookingsViewModel(
     private val _message = MutableLiveData<String?>()
     val message: LiveData<String?> = _message
 
+    // The customer's number, for the accepted bookings
+    private val contactPhones = ContactPhones(repository) { it.userId }
+    val phones: LiveData<Map<String, String>> = contactPhones.phones
+
     private var listener: ListenerRegistration? = null
 
     // An answer is being saved: ignore other clicks until it is finished
@@ -48,6 +55,7 @@ class OwnerBookingsViewModel(
                 _message.value = "Could not load the bookings."
             } else {
                 _allBookings.value = bookings.orEmpty()
+                contactPhones.load(bookings.orEmpty())
                 showFiltered()
             }
         }
@@ -72,7 +80,21 @@ class OwnerBookingsViewModel(
         }
 
         isBusy = true
-        repository.acceptBooking(booking.id) { result, error ->
+
+        // The customer will see this number once the booking is accepted
+        userRepository.getProfile(ownerId) { profile, error ->
+            if (profile == null) {
+                isBusy = false
+                Log.e(TAG, "Loading the owner profile failed", error)
+                _message.value = "Could not accept the booking. Please try again."
+            } else {
+                accept(booking, profile.phone)
+            }
+        }
+    }
+
+    private fun accept(booking: Booking, ownerPhone: String) {
+        repository.acceptBooking(booking.id, ownerPhone) { result, error ->
             isBusy = false
 
             if (error != null) Log.e(TAG, "Accepting the booking failed", error)
@@ -89,11 +111,11 @@ class OwnerBookingsViewModel(
         }
     }
 
-    fun reject(booking: Booking) {
+    fun reject(booking: Booking, reason: String) {
         if (isBusy) return
 
         isBusy = true
-        repository.rejectBooking(booking.id) { error ->
+        repository.rejectBooking(booking.id, reason) { error ->
             isBusy = false
 
             if (error != null) Log.e(TAG, "Rejecting the booking failed", error)
@@ -116,7 +138,7 @@ class OwnerBookingsViewModel(
             .filter { it.id != accepted.id && it.status == BookingStatus.PENDING }
             .filter { it.overlaps(accepted) }
             .forEach { other ->
-                repository.rejectBooking(other.id) { error ->
+                repository.rejectBooking(other.id, HOURS_TAKEN_REASON) { error ->
                     // Not serious: the request stays pending and cannot be accepted
                     if (error != null) Log.e(TAG, "Automatic rejection failed", error)
                 }
@@ -143,18 +165,20 @@ class OwnerBookingsViewModel(
 
     companion object {
         private const val TAG = "OWNER_BOOKINGS"
+        private const val HOURS_TAKEN_REASON = "These hours were booked by another customer."
     }
 }
 
 class OwnerBookingsViewModelFactory(
     private val repository: BookingRepository,
+    private val userRepository: UserRepository,
     private val ownerId: String
 ) : ViewModelProvider.Factory {
 
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(OwnerBookingsViewModel::class.java)) {
-            return OwnerBookingsViewModel(repository, ownerId) as T
+            return OwnerBookingsViewModel(repository, userRepository, ownerId) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class")
     }

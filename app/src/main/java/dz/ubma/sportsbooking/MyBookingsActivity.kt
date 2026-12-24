@@ -37,7 +37,10 @@ class MyBookingsActivity : ProtectedActivity() {
         )
         viewModel = ViewModelProvider(this, factory)[MyBookingsViewModel::class.java]
 
-        val adapter = MyBookingAdapter { booking -> confirmCancel(booking) }
+        val adapter = MyBookingAdapter(
+            onCancelClick = { booking -> confirmCancel(booking) },
+            onCallClick = { phone -> openDialer(phone) }
+        )
         val rvMyBookings = findViewById<RecyclerView>(R.id.rvMyBookings)
         rvMyBookings.layoutManager = LinearLayoutManager(this)
         rvMyBookings.adapter = adapter
@@ -60,6 +63,8 @@ class MyBookingsActivity : ProtectedActivity() {
             adapter.submitList(bookings)
             layoutEmpty.visibility = if (bookings.isEmpty()) View.VISIBLE else View.GONE
         }
+
+        viewModel.phones.observe(this) { adapter.setPhones(it) }
 
         viewModel.message.observe(this) { message ->
             if (message != null) {
