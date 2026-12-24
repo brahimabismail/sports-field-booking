@@ -4,6 +4,7 @@ import android.widget.TextView
 import androidx.lifecycle.ViewModelProvider
 import com.google.firebase.firestore.FirebaseFirestore
 import dz.ubma.sportsbooking.data.model.BookingStatus
+import dz.ubma.sportsbooking.data.model.shownStatus
 import dz.ubma.sportsbooking.ui.admin.AdminBooking
 import dz.ubma.sportsbooking.ui.admin.AdminBookingsViewModel
 import dz.ubma.sportsbooking.ui.admin.AdminListViewModel
@@ -41,7 +42,7 @@ class AdminBookingsActivity : AdminListActivity<AdminBooking>() {
                 BookingFormat.dateTime(booking),
                 "Duration: ${BookingFormat.duration(booking.durationHours)}",
                 "Price: ${booking.totalPrice} DA",
-                "Status: ${booking.status}"
+                "Status: ${booking.shownStatus}"
             )
         )
     }
@@ -51,8 +52,8 @@ class AdminBookingsActivity : AdminListActivity<AdminBooking>() {
             findViewById<TextView>(viewId).text = count.toString()
         }
         show(R.id.tvAdminTotalBookings, items.size)
-        show(R.id.tvAdminPendingBookings, items.count { it.booking.status == BookingStatus.PENDING })
-        show(R.id.tvAdminConfirmedBookings, items.count { it.booking.status == BookingStatus.CONFIRMED })
-        show(R.id.tvAdminRejectedBookings, items.count { it.booking.status == BookingStatus.REJECTED })
+        show(R.id.tvAdminPendingBookings, items.count { it.booking.shownStatus == BookingStatus.PENDING })
+        show(R.id.tvAdminConfirmedBookings, items.count { it.booking.shownStatus == BookingStatus.CONFIRMED })
+        show(R.id.tvAdminRejectedBookings, items.count { it.booking.shownStatus == BookingStatus.REJECTED })
     }
 }

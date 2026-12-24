@@ -31,6 +31,7 @@ object BookingFormat {
     fun statusColor(status: String): Int = when (status) {
         BookingStatus.PENDING -> R.color.color_primary
         BookingStatus.CONFIRMED -> R.color.success_color
+        BookingStatus.EXPIRED -> R.color.text_secondary
         else -> R.color.error_color
     }
 }

@@ -5,8 +5,11 @@ import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.google.firebase.firestore.ListenerRegistration
+import dz.ubma.sportsbooking.data.model.Booking
 import dz.ubma.sportsbooking.data.model.BookingStatus
 import dz.ubma.sportsbooking.data.model.Field
+import dz.ubma.sportsbooking.data.model.isUpcoming
+import dz.ubma.sportsbooking.data.model.shownStatus
 import dz.ubma.sportsbooking.data.repository.BookingRepository
 import dz.ubma.sportsbooking.data.repository.FieldRepository
 
@@ -33,6 +36,9 @@ class OwnerDashboardViewModel(
     private val _message = MutableLiveData<String?>()
     val message: LiveData<String?> = _message
 
+    // null = not loaded yet
+    private var bookings: List<Booking>? = null
+
     private var fieldsListener: ListenerRegistration? = null
     private var bookingsListener: ListenerRegistration? = null
 
@@ -48,15 +54,35 @@ class OwnerDashboardViewModel(
             }
         }
 
-        bookingsListener = bookingRepository.listenToOwnerBookings(ownerId) { bookings, error ->
-            _bookingsCount.value = if (error != null) null else bookings?.size ?: 0
+        bookingsListener = bookingRepository.listenToOwnerBookings(ownerId) { result, error ->
+            bookings = if (error != null) null else result.orEmpty()
+            _bookingsCount.value = bookings?.size
             _pendingCount.value =
-                bookings.orEmpty().count { it.status == BookingStatus.PENDING }
+                bookings.orEmpty().count { it.shownStatus == BookingStatus.PENDING }
         }
+    }
+
+    /** Customers must not keep a booking for a field that no longer exists. */
+    fun canDelete(field: Field): Boolean {
+        val bookings = bookings
+
+        if (bookings == null) {
+            _message.value = "Loading the bookings, try again in a moment."
+            return false
+        }
+        if (bookings.any { it.fieldId == field.id && it.isUpcoming() }) {
+            _message.value = "This field has upcoming bookings or requests. " +
+                    "Reject the requests, or wait until the bookings are finished."
+            return false
+        }
+        return true
     }
 
     // The realtime listener removes the field from the list by itself
     fun deleteField(field: Field) {
+        // A request may have arrived while the confirmation was open
+        if (!canDelete(field)) return
+
         fieldRepository.deleteField(field.id) { error ->
             _message.value = if (error != null) {
                 "Could not delete the field. Please try again."

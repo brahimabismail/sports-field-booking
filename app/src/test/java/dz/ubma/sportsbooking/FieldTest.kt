@@ -3,6 +3,8 @@ package dz.ubma.sportsbooking
 import dz.ubma.sportsbooking.data.model.Field
 import dz.ubma.sportsbooking.data.model.FieldStatus
 import dz.ubma.sportsbooking.data.model.isVisible
+import dz.ubma.sportsbooking.data.model.statusAfterEdit
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -19,6 +21,26 @@ class FieldTest {
     @Test
     fun fieldsOfBlockedOwner_areHidden() {
         assertFalse(Field(status = FieldStatus.ACTIVE, ownerBlocked = true).isVisible())
+    }
+
+    @Test
+    fun importantChange_needsNewApproval() {
+        val original = Field(name = "Stadium", price = 3000, status = FieldStatus.ACTIVE)
+
+        assertEquals(
+            FieldStatus.PENDING,
+            original.copy(name = "Other name").statusAfterEdit(original)
+        )
+        assertEquals(
+            FieldStatus.ACTIVE,
+            original.copy(price = 3500).statusAfterEdit(original)
+        )
+    }
+
+    @Test
+    fun rejectedField_isSentAgainAfterAnyEdit() {
+        val original = Field(name = "Stadium", status = FieldStatus.REJECTED)
+        assertEquals(FieldStatus.PENDING, original.copy(price = 10).statusAfterEdit(original))
     }
 
     @Test

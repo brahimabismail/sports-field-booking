@@ -14,6 +14,7 @@ import dz.ubma.sportsbooking.data.model.Field
 import dz.ubma.sportsbooking.data.model.FieldStatus
 import dz.ubma.sportsbooking.data.model.NotificationTarget
 import dz.ubma.sportsbooking.data.model.UserRole
+import dz.ubma.sportsbooking.data.model.shownStatus
 import dz.ubma.sportsbooking.data.repository.BookingRepository
 import dz.ubma.sportsbooking.data.repository.FieldRepository
 import dz.ubma.sportsbooking.data.repository.NotificationStore
@@ -135,7 +136,7 @@ class NotificationsViewModel(
     }
 
     private fun ownerNotification(booking: Booking): AppNotification? {
-        val title = when (booking.status) {
+        val title = when (booking.shownStatus) {
             BookingStatus.PENDING -> "New booking request"
             BookingStatus.CANCELLED -> "Booking cancelled by the customer"
             else -> return null

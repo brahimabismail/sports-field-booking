@@ -10,6 +10,7 @@ import dz.ubma.sportsbooking.data.model.Booking
 import dz.ubma.sportsbooking.data.model.BookingStatus
 import dz.ubma.sportsbooking.data.model.hasStarted
 import dz.ubma.sportsbooking.data.model.overlaps
+import dz.ubma.sportsbooking.data.model.shownStatus
 import dz.ubma.sportsbooking.data.repository.AcceptResult
 import dz.ubma.sportsbooking.data.repository.BookingRepository
 
@@ -66,7 +67,7 @@ class OwnerBookingsViewModel(
         if (isBusy) return
 
         if (booking.hasStarted()) {
-            _message.value = "This time has already passed. You can only reject the request."
+            _message.value = "This time has already passed."
             return
         }
 
@@ -128,9 +129,9 @@ class OwnerBookingsViewModel(
 
         // Requests to answer first (the soonest at the top), then the others (newest first)
         val (pending, others) = bookings
-            .filter { status == null || it.status == status }
+            .filter { status == null || it.shownStatus == status }
             .sortedWith(compareBy({ it.bookingDate }, { it.startHour }))
-            .partition { it.status == BookingStatus.PENDING }
+            .partition { it.shownStatus == BookingStatus.PENDING }
 
         _shownBookings.value = pending + others.reversed()
     }

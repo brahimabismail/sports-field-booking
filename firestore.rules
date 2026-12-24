@@ -55,6 +55,30 @@ service cloud.firestore {
       return hour < 10 ? "0" + string(hour) + ":00" : string(hour) + ":00";
     }
 
+    // 7 -> "07"
+    function twoDigits(number) {
+      return number < 10 ? "0" + string(number) : string(number);
+    }
+
+    // "2026-12-25". Dates in this format sort correctly as text.
+    function today() {
+      return string(request.time.year()) + "-" + twoDigits(request.time.month())
+          + "-" + twoDigits(request.time.day());
+    }
+
+    // Status changes that the owner of a field may make by editing it. An admin approves
+    // again a rejected field, and an active field whose visible information changed.
+    function validStatusAfterEdit() {
+      let oldStatus = resource.data.get("status", "active");
+      let newStatus = request.resource.data.get("status", "active");
+      let importantChange = request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(["name", "location", "description", "imageUrl"]);
+
+      return (newStatus == oldStatus && !(oldStatus == "active" && importantChange))
+          || (newStatus == "pending" && oldStatus == "rejected")
+          || (newStatus == "pending" && oldStatus == "active" && importantChange);
+    }
+
     // One document per booked hour: {fieldId}_{date}_{hour}
     function slotId(booking, offset) {
       return booking.fieldId + "_" + booking.bookingDate + "_"
@@ -89,7 +113,8 @@ service cloud.firestore {
           && data.fieldLocation == field.location
           && data.fieldImageUrl == field.imageUrl
           && data.bookingDate is string
-          && data.bookingDate.matches("[0-9]{4}-[0-9]{2}-[0-9]{2}")
+          && data.bookingDate.matches("[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])")
+          && data.bookingDate >= today()
           && data.startHour is int
           && data.durationHours is int
           && data.durationHours >= 1 && data.durationHours <= 3
@@ -166,17 +191,13 @@ service cloud.firestore {
                     && request.resource.data.status == "pending"
                     && validField(request.resource.data);
 
-      // Owners can edit their own fields, but not ownerId. The only status change
-      // allowed is sending a rejected field to the admin again.
+      // Owners can edit their own fields, but not ownerId.
       allow update: if isOwner()
                     && resource.data.get("ownerId", "") == request.auth.uid
                     && request.resource.data.diff(resource.data).affectedKeys()
                          .hasOnly(["name", "location", "price", "description",
                                    "imageUrl", "capacity", "openHour", "closeHour", "status"])
-                    && (request.resource.data.get("status", "active")
-                          == resource.data.get("status", "active")
-                        || (resource.data.get("status", "active") == "rejected"
-                            && request.resource.data.status == "pending"))
+                    && validStatusAfterEdit()
                     && validField(request.resource.data);
 
       allow delete: if isOwner()

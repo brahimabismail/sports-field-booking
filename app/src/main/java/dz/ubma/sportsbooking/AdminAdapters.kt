@@ -13,6 +13,7 @@ import com.bumptech.glide.Glide
 import dz.ubma.sportsbooking.data.model.FieldStatus
 import dz.ubma.sportsbooking.data.model.UserProfile
 import dz.ubma.sportsbooking.data.model.UserRole
+import dz.ubma.sportsbooking.data.model.shownStatus
 import dz.ubma.sportsbooking.ui.admin.AdminBooking
 import dz.ubma.sportsbooking.ui.admin.AdminField
 
@@ -157,9 +158,9 @@ class AdminBookingAdapter(
 
         holder.tvCustomer.text = booking.customerName
         holder.tvEmail.text = booking.customerEmail
-        holder.tvStatus.text = booking.status
+        holder.tvStatus.text = booking.shownStatus
         holder.tvStatus.setTextColor(
-            holder.itemView.context.getColor(BookingFormat.statusColor(booking.status))
+            holder.itemView.context.getColor(BookingFormat.statusColor(booking.shownStatus))
         )
         holder.tvField.text = booking.fieldName
         holder.tvOwner.text = "Owner: ${item.ownerName}"

@@ -17,6 +17,7 @@ import com.bumptech.glide.Glide
 import com.google.firebase.firestore.FirebaseFirestore
 import dz.ubma.sportsbooking.data.model.Field
 import dz.ubma.sportsbooking.data.model.FieldStatus
+import dz.ubma.sportsbooking.data.model.statusAfterEdit
 import dz.ubma.sportsbooking.data.repository.FieldRepository
 import dz.ubma.sportsbooking.ui.owner.FieldFormViewModel
 import dz.ubma.sportsbooking.ui.owner.FieldFormViewModelFactory
@@ -46,11 +47,8 @@ abstract class FieldFormActivity : ProtectedActivity() {
     /** Sets the layout and assigns all the views above. */
     protected abstract fun bindViews()
 
-    /** Id of the field being edited, or "" for a new field. */
-    protected abstract fun fieldId(): String
-
-    /** Status of the field before the changes. */
-    protected open fun fieldStatus(): String = FieldStatus.PENDING
+    /** The field before the changes, or null for a new field. */
+    protected open fun originalField(): Field? = null
 
     /** Fills the form when the screen is opened for the first time. */
     protected open fun fillForm() {}
@@ -82,7 +80,7 @@ abstract class FieldFormActivity : ProtectedActivity() {
         }
 
         btnImage.setOnClickListener { askImageLink() }
-        btnSave.setOnClickListener { readForm()?.let { viewModel.save(it) } }
+        btnSave.setOnClickListener { readForm()?.let { save(it) } }
 
         val saveText = btnSave.text
         viewModel.isSaving.observe(this) { isSaving ->
@@ -124,6 +122,28 @@ abstract class FieldFormActivity : ProtectedActivity() {
         onImageChanged()
     }
 
+    private fun save(field: Field) {
+        val original = originalField()
+
+        val losesApproval = original?.status == FieldStatus.ACTIVE &&
+                field.statusAfterEdit(original) == FieldStatus.PENDING
+
+        if (!losesApproval) {
+            viewModel.save(field, original)
+            return
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle("New approval needed")
+            .setMessage(
+                "You changed the name, the location, the description or the photo. " +
+                        "Customers will not see this field until an admin approves it again."
+            )
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Save") { _, _ -> viewModel.save(field, original) }
+            .show()
+    }
+
     /** Returns the field, or null after marking the first invalid input. */
     private fun readForm(): Field? {
         val name = etName.text.toString().trim()
@@ -148,7 +168,7 @@ abstract class FieldFormActivity : ProtectedActivity() {
             description.length > 2000 -> showInputError(etDescription, "Maximum 2000 characters")
 
             else -> return Field(
-                id = fieldId(),
+                id = originalField()?.id.orEmpty(),
                 name = name,
                 location = location,
                 price = price,
@@ -156,8 +176,7 @@ abstract class FieldFormActivity : ProtectedActivity() {
                 imageUrl = imageUrl,
                 capacity = capacity,
                 openHour = openHour,
-                closeHour = closeHour,
-                status = fieldStatus()
+                closeHour = closeHour
             )
         }
         return null

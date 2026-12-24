@@ -6,6 +6,7 @@ import dz.ubma.sportsbooking.data.model.canBeCancelled
 import dz.ubma.sportsbooking.data.model.hasStarted
 import dz.ubma.sportsbooking.data.model.isUpcoming
 import dz.ubma.sportsbooking.data.model.overlaps
+import dz.ubma.sportsbooking.data.model.shownStatus
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -68,6 +69,19 @@ class BookingTest {
         assertTrue(past.hasStarted())
         assertFalse(past.isUpcoming())
         assertFalse(past.canBeCancelled())
+    }
+
+    @Test
+    fun unansweredRequest_isShownAsExpired() {
+        assertEquals(BookingStatus.EXPIRED, booking(date = yesterday).shownStatus)
+        assertEquals(BookingStatus.PENDING, booking().shownStatus)
+        assertFalse(booking(date = yesterday).isUpcoming())
+    }
+
+    @Test
+    fun acceptedBooking_neverExpires() {
+        val past = booking(date = yesterday, status = BookingStatus.CONFIRMED)
+        assertEquals(BookingStatus.CONFIRMED, past.shownStatus)
     }
 
     @Test

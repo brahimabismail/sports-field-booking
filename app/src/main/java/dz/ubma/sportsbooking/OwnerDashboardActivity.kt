@@ -124,6 +124,8 @@ class OwnerDashboardActivity : ProtectedActivity() {
     }
 
     private fun confirmDelete(field: Field) {
+        if (!viewModel.canDelete(field)) return
+
         val dialog = AlertDialog.Builder(this)
             .setTitle("Delete field")
             .setMessage("Delete \"${field.name}\"? This cannot be undone.")
@@ -139,6 +141,6 @@ class OwnerDashboardActivity : ProtectedActivity() {
     }
 
     private fun showMessage(message: String) {
-        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
     }
 }

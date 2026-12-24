@@ -10,6 +10,7 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import dz.ubma.sportsbooking.data.model.Booking
 import dz.ubma.sportsbooking.data.model.BookingStatus
+import dz.ubma.sportsbooking.data.model.shownStatus
 
 /** Booking requests received by a field owner. */
 class OwnerBookingAdapter(
@@ -46,14 +47,14 @@ class OwnerBookingAdapter(
         holder.tvDuration.text = "Duration: ${BookingFormat.duration(booking.durationHours)}"
         holder.tvPrice.text = "${booking.totalPrice} DA"
 
-        holder.tvStatus.text = booking.status
+        holder.tvStatus.text = booking.shownStatus
         holder.tvStatus.setTextColor(
-            holder.itemView.context.getColor(BookingFormat.statusColor(booking.status))
+            holder.itemView.context.getColor(BookingFormat.statusColor(booking.shownStatus))
         )
 
         // Only a pending request can be answered
         holder.layoutActions.visibility =
-            if (booking.status == BookingStatus.PENDING) View.VISIBLE else View.GONE
+            if (booking.shownStatus == BookingStatus.PENDING) View.VISIBLE else View.GONE
         holder.btnAccept.setOnClickListener { onAcceptClick(booking) }
         holder.btnReject.setOnClickListener { onRejectClick(booking) }
     }

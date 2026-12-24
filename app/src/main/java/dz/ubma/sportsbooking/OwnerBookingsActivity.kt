@@ -12,6 +12,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import dz.ubma.sportsbooking.data.model.Booking
 import dz.ubma.sportsbooking.data.model.BookingStatus
+import dz.ubma.sportsbooking.data.model.shownStatus
 import dz.ubma.sportsbooking.data.repository.BookingRepository
 import dz.ubma.sportsbooking.ui.owner.OwnerBookingsViewModel
 import dz.ubma.sportsbooking.ui.owner.OwnerBookingsViewModelFactory
@@ -97,7 +98,7 @@ class OwnerBookingsActivity : ProtectedActivity() {
 
     private fun showCounts(bookings: List<Booking>) {
         fun show(viewId: Int, status: String) {
-            findViewById<TextView>(viewId).text = bookings.count { it.status == status }.toString()
+            findViewById<TextView>(viewId).text = bookings.count { it.shownStatus == status }.toString()
         }
         show(R.id.tvOwnerPendingCount, BookingStatus.PENDING)
         show(R.id.tvOwnerConfirmedCount, BookingStatus.CONFIRMED)

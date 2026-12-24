@@ -23,18 +23,17 @@ class EditFieldActivity : FieldFormActivity() {
         btnSave = findViewById(R.id.btnSaveFieldChanges)
     }
 
-    override fun fieldId() = intent.getStringExtra("field_id").orEmpty()
-
-    override fun fieldStatus() = intent.getField().status
+    override fun originalField() = intent.getField()
 
     override fun fillForm() {
-        // Without an id, saving would create a new field instead of updating
-        if (fieldId().isBlank()) {
+        val field = originalField()
+
+        // Without an id, there is nothing to update
+        if (field.id.isBlank()) {
             finish()
             return
         }
 
-        val field = intent.getField()
         etName.setText(field.name)
         etLocation.setText(field.location)
         etCapacity.setText(field.capacity.toString())

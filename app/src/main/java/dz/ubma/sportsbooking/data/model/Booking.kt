@@ -56,8 +56,16 @@ private fun Booking.isActive(): Boolean =
 
 fun Booking.hasStarted(): Boolean = isPast(startHour)
 
-/** A request or an accepted booking that is not finished yet. */
-fun Booking.isUpcoming(): Boolean = isActive() && !isPast(startHour + durationHours)
+/** A request that can still be answered, or an accepted booking that is not finished yet. */
+fun Booking.isUpcoming(): Boolean = when (status) {
+    BookingStatus.PENDING -> !hasStarted()
+    BookingStatus.CONFIRMED -> !isPast(startHour + durationHours)
+    else -> false
+}
+
+/** Status shown to the users: a request that nobody answered in time is expired. */
+val Booking.shownStatus: String
+    get() = if (status == BookingStatus.PENDING && hasStarted()) BookingStatus.EXPIRED else status
 
 fun Booking.canBeCancelled(): Boolean = isActive() && !hasStarted()
 
@@ -73,4 +81,7 @@ object BookingStatus {
     const val CONFIRMED = "CONFIRMED"
     const val REJECTED = "REJECTED"
     const val CANCELLED = "CANCELLED"
+
+    // Only shown on the screen, never saved in Firestore (see shownStatus)
+    const val EXPIRED = "EXPIRED"
 }

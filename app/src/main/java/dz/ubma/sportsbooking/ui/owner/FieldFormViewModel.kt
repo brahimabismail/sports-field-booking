@@ -23,16 +23,16 @@ class FieldFormViewModel(
     private val _error = MutableLiveData<String?>()
     val error: LiveData<String?> = _error
 
-    /** Creates the field if it has no id yet, otherwise updates it. */
-    fun save(field: Field) {
+    /** Creates the field, or updates it if there is an [original]. */
+    fun save(field: Field, original: Field?) {
         if (_isSaving.value == true) return
 
         _isSaving.value = true
 
-        if (field.id.isBlank()) {
+        if (original == null) {
             repository.addField(field) { _, error -> onSaved(error) }
         } else {
-            repository.updateField(field) { error -> onSaved(error) }
+            repository.updateField(field, original) { error -> onSaved(error) }
         }
     }
 

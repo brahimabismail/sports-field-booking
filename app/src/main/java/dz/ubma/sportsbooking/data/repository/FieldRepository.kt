@@ -6,6 +6,7 @@ import com.google.firebase.firestore.ListenerRegistration
 import dz.ubma.sportsbooking.data.model.Field
 import dz.ubma.sportsbooking.data.model.FieldStatus
 import dz.ubma.sportsbooking.data.model.isVisible
+import dz.ubma.sportsbooking.data.model.statusAfterEdit
 import com.google.firebase.auth.FirebaseAuth
 
 class FieldRepository(
@@ -58,12 +59,10 @@ class FieldRepository(
     }
 
 
-    /**
-     * Updates the editable information of a field.
-     * A rejected field is sent to the admin again; otherwise the status does not change.
-     */
+    /** Updates the editable information of a field, and its status if it has to change. */
     fun updateField(
         field: Field,
+        original: Field,
         onResult: (Exception?) -> Unit
     ) {
         val changes = mutableMapOf<String, Any>(
@@ -77,8 +76,9 @@ class FieldRepository(
             "closeHour" to field.closeHour
         )
 
-        if (field.status == FieldStatus.REJECTED) {
-            changes["status"] = FieldStatus.PENDING
+        val status = field.statusAfterEdit(original)
+        if (status != original.status) {
+            changes["status"] = status
         }
 
         firestore.collection("fields")

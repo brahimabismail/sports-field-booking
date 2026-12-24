@@ -13,6 +13,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import dz.ubma.sportsbooking.data.model.Booking
 import dz.ubma.sportsbooking.data.model.canBeCancelled
+import dz.ubma.sportsbooking.data.model.shownStatus
 
 /** The bookings of the signed-in customer. */
 class MyBookingAdapter(
@@ -43,8 +44,8 @@ class MyBookingAdapter(
 
         holder.tvField.text = booking.fieldName
         holder.tvLocation.text = "📍 ${booking.fieldLocation}"
-        holder.tvStatus.text = booking.status
-        holder.tvStatus.setTextColor(context.getColor(BookingFormat.statusColor(booking.status)))
+        holder.tvStatus.text = booking.shownStatus
+        holder.tvStatus.setTextColor(context.getColor(BookingFormat.statusColor(booking.shownStatus)))
         holder.tvDate.text = BookingFormat.date(booking.bookingDate)
         holder.tvTime.text = "${booking.startTime} - ${booking.endTime}"
         holder.tvDuration.text = "Duration: ${BookingFormat.duration(booking.durationHours)}"

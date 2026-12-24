@@ -8,6 +8,7 @@ import dz.ubma.sportsbooking.data.model.Booking
 import dz.ubma.sportsbooking.data.model.Field
 import dz.ubma.sportsbooking.data.model.FieldStatus
 import dz.ubma.sportsbooking.data.model.UserProfile
+import dz.ubma.sportsbooking.data.model.shownStatus
 import dz.ubma.sportsbooking.data.repository.BookingRepository
 import dz.ubma.sportsbooking.data.repository.FieldRepository
 import dz.ubma.sportsbooking.data.repository.UserRepository
@@ -109,7 +110,7 @@ class AdminBookingsViewModel(
         }
     )
 
-    override fun filterValue(item: AdminBooking) = item.booking.status
+    override fun filterValue(item: AdminBooking) = item.booking.shownStatus
 
     override fun searchTexts(item: AdminBooking) =
         listOf(item.booking.customerName, item.booking.customerEmail, item.booking.fieldName)

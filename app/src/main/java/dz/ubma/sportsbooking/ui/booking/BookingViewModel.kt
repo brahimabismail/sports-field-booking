@@ -10,6 +10,8 @@ import dz.ubma.sportsbooking.BookingFormat
 import dz.ubma.sportsbooking.data.model.Booking
 import dz.ubma.sportsbooking.data.model.BookingRules
 import dz.ubma.sportsbooking.data.model.Field
+import dz.ubma.sportsbooking.data.model.isUpcoming
+import dz.ubma.sportsbooking.data.model.overlaps
 import dz.ubma.sportsbooking.data.repository.BookingRepository
 import dz.ubma.sportsbooking.data.repository.UserRepository
 import java.time.LocalDate
@@ -122,6 +124,29 @@ class BookingViewModel(
 
         _isSending.value = true
 
+        val request = Booking(
+            fieldId = field.id,
+            bookingDate = date.toString(),
+            startHour = start.toLong(),
+            durationHours = duration.toLong()
+        )
+
+        bookingRepository.getUserBookings(userId, field.id) { bookings, error ->
+            when {
+                error != null -> {
+                    Log.e(TAG, "Checking the previous requests failed", error)
+                    onFailed()
+                }
+                bookings.orEmpty().any { it.isUpcoming() && it.overlaps(request) } -> {
+                    _isSending.value = false
+                    _message.value = "You already have a request or a booking for this time."
+                }
+                else -> loadNameAndSave(date, start, duration)
+            }
+        }
+    }
+
+    private fun loadNameAndSave(date: LocalDate, start: Int, duration: Int) {
         userRepository.getFullName(userId) { name, error ->
             if (error != null || name.isNullOrBlank()) {
                 Log.e(TAG, "Loading the customer name failed", error)

@@ -122,6 +122,22 @@ class BookingRepository(
             }
     }
 
+    /** Reads once the bookings of a customer for one field. */
+    fun getUserBookings(
+        userId: String,
+        fieldId: String,
+        onResult: (List<Booking>?, Exception?) -> Unit
+    ) {
+        bookingsCollection
+            .whereEqualTo("userId", userId)
+            .whereEqualTo("fieldId", fieldId)
+            .get()
+            .addOnSuccessListener { result ->
+                onResult(result.toObjects(Booking::class.java), null)
+            }
+            .addOnFailureListener { exception -> onResult(null, exception) }
+    }
+
     /**
      * Hours of one day that are already booked (accepted by the owner).
      * Each one is a document in "bookingSlots", without any customer information.

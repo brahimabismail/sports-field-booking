@@ -21,8 +21,6 @@ class AddFieldActivity : FieldFormActivity() {
         btnSave = findViewById(R.id.btnAddField)
     }
 
-    override fun fieldId() = ""
-
     override fun fillForm() {
         etOpenHour.setText(Field.DEFAULT_OPEN_HOUR.toString())
         etCloseHour.setText(Field.DEFAULT_CLOSE_HOUR.toString())
