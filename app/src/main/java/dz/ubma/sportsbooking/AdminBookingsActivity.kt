@@ -4,6 +4,7 @@ import android.widget.TextView
 import androidx.lifecycle.ViewModelProvider
 import com.google.firebase.firestore.FirebaseFirestore
 import dz.ubma.sportsbooking.data.model.BookingStatus
+import dz.ubma.sportsbooking.data.model.ownerReason
 import dz.ubma.sportsbooking.data.model.shownStatus
 import dz.ubma.sportsbooking.ui.admin.AdminBooking
 import dz.ubma.sportsbooking.ui.admin.AdminBookingsViewModel
@@ -43,7 +44,7 @@ class AdminBookingsActivity : AdminListActivity<AdminBooking>() {
                 "Duration: ${BookingFormat.duration(booking.durationHours)}",
                 "Price: ${booking.totalPrice} DA",
                 "Status: ${booking.shownStatus}",
-                if (booking.rejectionReason.isBlank()) "" else "Reason: ${booking.rejectionReason}"
+                if (booking.ownerReason.isBlank()) "" else "Reason: ${booking.ownerReason}"
             ).filter { it.isNotEmpty() }
         )
     }

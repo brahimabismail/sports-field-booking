@@ -135,6 +135,18 @@ service cloud.firestore {
                .hasOnly(["status", "updatedAt", "rejectionReason"]);
     }
 
+    // The owner cancels an accepted booking and explains why.
+    function ownerCancellation() {
+      return resource.data.status == "CONFIRMED"
+          && request.resource.data.status == "CANCELLED"
+          && request.resource.data.updatedAt == request.time
+          && request.resource.data.cancellationReason is string
+          && request.resource.data.cancellationReason.size() > 0
+          && request.resource.data.cancellationReason.size() <= 200
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(["status", "updatedAt", "cancellationReason"]);
+    }
+
     // Only the status changes, together with the time of the change.
     function statusChange(oldStatus, newStatus) {
       return resource.data.status == oldStatus
@@ -256,6 +268,14 @@ service cloud.firestore {
                     && resource.data.ownerId == request.auth.uid
                     && rejection();
 
+      // The owner cancels an accepted booking (frees its hours).
+      allow update: if isActive()
+                    && resource.data.ownerId == request.auth.uid
+                    && ownerCancellation()
+                    && slotReleased(resource.data, 0)
+                    && slotReleased(resource.data, 1)
+                    && slotReleased(resource.data, 2);
+
       // The customer cancels a request, or an accepted booking (frees its hours).
       allow update: if isActive()
                     && resource.data.userId == request.auth.uid
@@ -311,9 +331,12 @@ service cloud.firestore {
 
       allow create: if isActive() && validSlot(request.resource.data);
 
+      // Only when the customer or the owner cancels the booking.
       allow delete: if isActive()
-                    && getAfter(/databases/$(database)/documents/bookings/$(resource.data.bookingId))
-                         .data.userId == request.auth.uid
+                    && (getAfter(/databases/$(database)/documents/bookings/$(resource.data.bookingId))
+                          .data.userId == request.auth.uid
+                        || getAfter(/databases/$(database)/documents/bookings/$(resource.data.bookingId))
+                             .data.ownerId == request.auth.uid)
                     && getAfter(/databases/$(database)/documents/bookings/$(resource.data.bookingId))
                          .data.status == "CANCELLED";
 

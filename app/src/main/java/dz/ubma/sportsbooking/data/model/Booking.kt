@@ -39,6 +39,10 @@ data class Booking(
     // Written by the owner when rejecting (optional)
     var rejectionReason: String = "",
 
+    // Written by the owner when cancelling an accepted booking (required).
+    // Empty when the customer cancelled.
+    var cancellationReason: String = "",
+
     // Timestamps
     @ServerTimestamp
     var createdAt: Timestamp? = null,
@@ -65,6 +69,18 @@ fun Booking.isUpcoming(): Boolean = when (status) {
     BookingStatus.CONFIRMED -> !isPast(startHour + durationHours)
     else -> false
 }
+
+/** True if the owner, not the customer, cancelled the booking. */
+fun Booking.isCancelledByOwner(): Boolean =
+    status == BookingStatus.CANCELLED && cancellationReason.isNotBlank()
+
+/** Why the owner rejected or cancelled the booking, or "" */
+val Booking.ownerReason: String
+    get() = when (status) {
+        BookingStatus.REJECTED -> rejectionReason
+        BookingStatus.CANCELLED -> cancellationReason
+        else -> ""
+    }
 
 /** Status shown to the users: a request that nobody answered in time is expired. */
 val Booking.shownStatus: String

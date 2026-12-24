@@ -258,12 +258,14 @@ class BookingRepository(
     }
 
     /**
-     * The customer cancels a request or an accepted booking.
-     * The hours of an accepted booking become free again in the same operation.
+     * Cancels a booking. Its hours become free again in the same operation.
+     * The customer can cancel a request or an accepted booking, without an [ownerReason].
+     * The owner can cancel only an accepted booking, and has to give a reason.
      * Result: true = cancelled, false = it was already closed, null = error.
      */
     fun cancelBooking(
         bookingId: String,
+        ownerReason: String? = null,
         onResult: (Boolean?, Exception?) -> Unit
     ) {
         val bookingRef = bookingsCollection.document(bookingId)
@@ -272,12 +274,18 @@ class BookingRepository(
 
             val booking = transaction.get(bookingRef).toObject(Booking::class.java)
             val wasConfirmed = booking?.status == BookingStatus.CONFIRMED
+            val customerCanCancel =
+                ownerReason == null && booking?.status == BookingStatus.PENDING
 
-            if (booking == null || (booking.status != BookingStatus.PENDING && !wasConfirmed)) {
+            if (booking == null || (!wasConfirmed && !customerCanCancel)) {
                 return@runTransaction false
             }
 
-            transaction.update(bookingRef, statusChange(BookingStatus.CANCELLED))
+            val changes = statusChange(BookingStatus.CANCELLED)
+            transaction.update(
+                bookingRef,
+                if (ownerReason == null) changes else changes + ("cancellationReason" to ownerReason)
+            )
 
             if (wasConfirmed) {
                 slotsOf(booking).values.forEach { transaction.delete(it) }

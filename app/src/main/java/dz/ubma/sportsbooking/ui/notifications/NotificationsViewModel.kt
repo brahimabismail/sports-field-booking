@@ -14,6 +14,8 @@ import dz.ubma.sportsbooking.data.model.Field
 import dz.ubma.sportsbooking.data.model.FieldStatus
 import dz.ubma.sportsbooking.data.model.NotificationTarget
 import dz.ubma.sportsbooking.data.model.UserRole
+import dz.ubma.sportsbooking.data.model.isCancelledByOwner
+import dz.ubma.sportsbooking.data.model.ownerReason
 import dz.ubma.sportsbooking.data.model.shownStatus
 import dz.ubma.sportsbooking.data.repository.BookingRepository
 import dz.ubma.sportsbooking.data.repository.FieldRepository
@@ -125,15 +127,20 @@ class NotificationsViewModel(
         val title = when (booking.status) {
             BookingStatus.CONFIRMED -> "Booking accepted"
             BookingStatus.REJECTED -> "Booking rejected"
+            BookingStatus.CANCELLED -> {
+                // Not when the customer cancelled it
+                if (!booking.isCancelledByOwner()) return null
+                "Booking cancelled by the owner"
+            }
             else -> return null
         }
         return bookingNotification(
             booking,
             title,
-            if (booking.rejectionReason.isBlank()) {
+            if (booking.ownerReason.isBlank()) {
                 booking.fieldName
             } else {
-                "${booking.fieldName}\nReason: ${booking.rejectionReason}"
+                "${booking.fieldName}\nReason: ${booking.ownerReason}"
             },
             NotificationTarget.MY_BOOKINGS
         )
@@ -142,7 +149,10 @@ class NotificationsViewModel(
     private fun ownerNotification(booking: Booking): AppNotification? {
         val title = when (booking.shownStatus) {
             BookingStatus.PENDING -> "New booking request"
-            BookingStatus.CANCELLED -> "Booking cancelled by the customer"
+            BookingStatus.CANCELLED -> {
+                if (booking.isCancelledByOwner()) return null
+                "Booking cancelled by the customer"
+            }
             else -> return null
         }
         return bookingNotification(

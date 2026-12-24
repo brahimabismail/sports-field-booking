@@ -4,8 +4,10 @@ import dz.ubma.sportsbooking.data.model.Booking
 import dz.ubma.sportsbooking.data.model.BookingStatus
 import dz.ubma.sportsbooking.data.model.canBeCancelled
 import dz.ubma.sportsbooking.data.model.hasStarted
+import dz.ubma.sportsbooking.data.model.isCancelledByOwner
 import dz.ubma.sportsbooking.data.model.isUpcoming
 import dz.ubma.sportsbooking.data.model.overlaps
+import dz.ubma.sportsbooking.data.model.ownerReason
 import dz.ubma.sportsbooking.data.model.shownStatus
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
@@ -69,6 +71,24 @@ class BookingTest {
         assertTrue(past.hasStarted())
         assertFalse(past.isUpcoming())
         assertFalse(past.canBeCancelled())
+    }
+
+    @Test
+    fun ownerReason_dependsOnTheStatus() {
+        val rejected = booking(status = BookingStatus.REJECTED).copy(rejectionReason = "Closed")
+        val cancelled = booking(status = BookingStatus.CANCELLED).copy(cancellationReason = "Rain")
+
+        assertEquals("Closed", rejected.ownerReason)
+        assertEquals("Rain", cancelled.ownerReason)
+        assertTrue(cancelled.isCancelledByOwner())
+    }
+
+    @Test
+    fun cancellationWithoutReason_isFromTheCustomer() {
+        val cancelled = booking(status = BookingStatus.CANCELLED)
+
+        assertFalse(cancelled.isCancelledByOwner())
+        assertEquals("", cancelled.ownerReason)
     }
 
     @Test

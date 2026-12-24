@@ -12,8 +12,9 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import dz.ubma.sportsbooking.data.model.Booking
-import dz.ubma.sportsbooking.data.model.BookingStatus
 import dz.ubma.sportsbooking.data.model.canBeCancelled
+import dz.ubma.sportsbooking.data.model.isCancelledByOwner
+import dz.ubma.sportsbooking.data.model.ownerReason
 import dz.ubma.sportsbooking.data.model.shownStatus
 
 /** The bookings of the signed-in customer. */
@@ -68,10 +69,13 @@ class MyBookingAdapter(
         holder.btnCancel.visibility = if (booking.canBeCancelled()) View.VISIBLE else View.GONE
         holder.btnCancel.setOnClickListener { onCancelClick(booking) }
 
-        val hasReason = booking.status == BookingStatus.REJECTED &&
-                booking.rejectionReason.isNotBlank()
-        holder.tvReason.visibility = if (hasReason) View.VISIBLE else View.GONE
-        holder.tvReason.text = "Reason: ${booking.rejectionReason}"
+        val reason = booking.ownerReason
+        holder.tvReason.visibility = if (reason.isBlank()) View.GONE else View.VISIBLE
+        holder.tvReason.text = if (booking.isCancelledByOwner()) {
+            "Cancelled by the owner: $reason"
+        } else {
+            "Reason: $reason"
+        }
 
         // Known only for an accepted booking, if the other person added a phone number
         val phone = phones[booking.id]

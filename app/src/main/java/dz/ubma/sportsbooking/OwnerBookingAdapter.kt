@@ -10,13 +10,15 @@ import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import dz.ubma.sportsbooking.data.model.Booking
 import dz.ubma.sportsbooking.data.model.BookingStatus
+import dz.ubma.sportsbooking.data.model.canBeCancelled
 import dz.ubma.sportsbooking.data.model.shownStatus
 
 /** Booking requests received by a field owner. */
 class OwnerBookingAdapter(
     private val onAcceptClick: (Booking) -> Unit,
     private val onRejectClick: (Booking) -> Unit,
-    private val onCallClick: (String) -> Unit
+    private val onCallClick: (String) -> Unit,
+    private val onCancelClick: (Booking) -> Unit
 ) : ListAdapter<Booking, OwnerBookingAdapter.OwnerBookingViewHolder>(DIFF) {
 
     private var phones: Map<String, String> = emptyMap()
@@ -31,6 +33,7 @@ class OwnerBookingAdapter(
         val tvStatus: TextView = view.findViewById(R.id.tvOwnerBookingStatus)
         val layoutActions: View = view.findViewById(R.id.layoutOwnerBookingActions)
         val btnCall: Button = view.findViewById(R.id.btnCallCustomer)
+        val btnCancel: Button = view.findViewById(R.id.btnCancelOwnerBooking)
         val btnAccept: Button = view.findViewById(R.id.btnAcceptOwnerBooking)
         val btnReject: Button = view.findViewById(R.id.btnRejectOwnerBooking)
     }
@@ -61,6 +64,10 @@ class OwnerBookingAdapter(
             if (booking.shownStatus == BookingStatus.PENDING) View.VISIBLE else View.GONE
         holder.btnAccept.setOnClickListener { onAcceptClick(booking) }
         holder.btnReject.setOnClickListener { onRejectClick(booking) }
+
+        val canCancel = booking.status == BookingStatus.CONFIRMED && booking.canBeCancelled()
+        holder.btnCancel.visibility = if (canCancel) View.VISIBLE else View.GONE
+        holder.btnCancel.setOnClickListener { onCancelClick(booking) }
 
         // Known only for an accepted booking, if the other person added a phone number
         val phone = phones[booking.id]

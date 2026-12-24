@@ -1,5 +1,6 @@
 package dz.ubma.sportsbooking
 
+import android.content.DialogInterface
 import android.os.Bundle
 import android.text.InputFilter
 import android.text.InputType
@@ -56,8 +57,17 @@ class OwnerBookingsActivity : ProtectedActivity() {
             onAcceptClick = { booking ->
                 confirm("Accept booking", "Accept", booking) { viewModel.accept(booking) }
             },
-            onRejectClick = { booking -> askReason(booking) },
-            onCallClick = { phone -> openDialer(phone) }
+            onRejectClick = { booking ->
+                askReason("Reject booking", "Reject", isRequired = false, booking) { reason ->
+                    viewModel.reject(booking, reason)
+                }
+            },
+            onCallClick = { phone -> openDialer(phone) },
+            onCancelClick = { booking ->
+                askReason("Cancel booking", "Cancel booking", isRequired = true, booking) { reason ->
+                    viewModel.cancel(booking, reason)
+                }
+            }
         )
         val rvOwnerBookings = findViewById<RecyclerView>(R.id.rvOwnerBookings)
         rvOwnerBookings.layoutManager = LinearLayoutManager(this)
@@ -127,9 +137,15 @@ class OwnerBookingsActivity : ProtectedActivity() {
         }
     }
 
-    private fun askReason(booking: Booking) {
+    private fun askReason(
+        title: String,
+        action: String,
+        isRequired: Boolean,
+        booking: Booking,
+        onConfirmed: (String) -> Unit
+    ) {
         val input = EditText(this).apply {
-            hint = "Reason (optional)"
+            hint = if (isRequired) "Reason" else "Reason (optional)"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             // Same limit as in firestore.rules
             filters = arrayOf<InputFilter>(InputFilter.LengthFilter(200))
@@ -141,18 +157,31 @@ class OwnerBookingsActivity : ProtectedActivity() {
             addView(input)
         }
 
-        AlertDialog.Builder(this)
-            .setTitle("Reject booking")
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(title)
             .setMessage(
                 "${booking.customerName}\n${BookingFormat.dateTime(booking)}\n\n" +
                         "The customer will see the reason."
             )
             .setView(container)
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Reject") { _, _ ->
-                viewModel.reject(booking, input.text.toString().trim())
+            .setNegativeButton("Back", null)
+            .setPositiveButton(action, null)
+            .create()
+
+        // Set here, so that a missing reason keeps the dialog open
+        dialog.setOnShowListener {
+            dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener {
+                val reason = input.text.toString().trim()
+
+                if (isRequired && reason.isEmpty()) {
+                    input.error = "Write a reason for the customer"
+                } else {
+                    onConfirmed(reason)
+                    dialog.dismiss()
+                }
             }
-            .show()
+        }
+        dialog.show()
     }
 
     private fun confirm(title: String, action: String, booking: Booking, onConfirmed: () -> Unit) {

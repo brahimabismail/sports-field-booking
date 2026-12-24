@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModelProvider
 import com.google.firebase.firestore.ListenerRegistration
 import dz.ubma.sportsbooking.data.model.Booking
 import dz.ubma.sportsbooking.data.model.BookingStatus
+import dz.ubma.sportsbooking.data.model.canBeCancelled
 import dz.ubma.sportsbooking.data.model.hasStarted
 import dz.ubma.sportsbooking.data.model.overlaps
 import dz.ubma.sportsbooking.data.model.shownStatus
@@ -124,6 +125,29 @@ class OwnerBookingsViewModel(
                 "Booking rejected"
             } else {
                 "Could not reject the booking. Please try again."
+            }
+        }
+    }
+
+    /** Cancels an accepted booking, for example because of the weather. */
+    fun cancel(booking: Booking, reason: String) {
+        if (isBusy) return
+
+        if (!booking.canBeCancelled()) {
+            _message.value = "This booking has already started."
+            return
+        }
+
+        isBusy = true
+        repository.cancelBooking(booking.id, reason) { cancelled, error ->
+            isBusy = false
+
+            if (error != null) Log.e(TAG, "Cancelling the booking failed", error)
+
+            _message.value = when (cancelled) {
+                true -> "Booking cancelled"
+                false -> "This booking is already closed."
+                null -> "Could not cancel the booking. Please try again."
             }
         }
     }

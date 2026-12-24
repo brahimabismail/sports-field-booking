@@ -98,6 +98,18 @@
         android:textStyle="bold"
         android:visibility="gone" />
 
+    <!-- Shown only for an accepted booking that has not started -->
+    <Button
+        android:id="@+id/btnCancelOwnerBooking"
+        android:layout_width="match_parent"
+        android:layout_height="46dp"
+        android:layout_marginTop="10dp"
+        android:backgroundTint="@color/background_elevated"
+        android:text="CANCEL BOOKING"
+        android:textColor="@color/error_color"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
     <!-- Action Buttons -->
     <LinearLayout
         android:id="@+id/layoutOwnerBookingActions"

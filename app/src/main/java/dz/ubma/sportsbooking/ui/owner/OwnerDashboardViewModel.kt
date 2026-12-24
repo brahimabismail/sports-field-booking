@@ -78,7 +78,7 @@ class OwnerDashboardViewModel(
         }
         if (bookings.any { it.fieldId == field.id && it.isUpcoming() }) {
             _message.value = "This field has upcoming bookings or requests. " +
-                    "Reject the requests, or wait until the bookings are finished."
+                    "Reject or cancel them first."
             return false
         }
         return true
