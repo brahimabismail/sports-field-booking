@@ -176,6 +176,18 @@
         android:textStyle="bold"
         android:visibility="gone" />
 
+    <!-- Shown only after a finished booking that is not rated yet -->
+    <Button
+        android:id="@+id/btnRateField"
+        android:layout_width="match_parent"
+        android:layout_height="46dp"
+        android:layout_marginTop="13dp"
+        android:backgroundTint="@color/button_primary"
+        android:text="RATE THIS FIELD"
+        android:textColor="@color/background_main"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
     <!-- Cancel (hidden when the booking is closed or has started) -->
     <Button
         android:id="@+id/btnCancelBooking"

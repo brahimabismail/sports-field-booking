@@ -4,6 +4,8 @@ import android.content.DialogInterface
 import android.graphics.Color
 import android.os.Bundle
 import android.view.View
+import android.widget.EditText
+import android.widget.RatingBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
@@ -14,6 +16,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import dz.ubma.sportsbooking.data.model.Booking
 import dz.ubma.sportsbooking.data.repository.BookingRepository
+import dz.ubma.sportsbooking.data.repository.ReviewRepository
 import dz.ubma.sportsbooking.ui.booking.MyBookingsViewModel
 import dz.ubma.sportsbooking.ui.booking.MyBookingsViewModelFactory
 
@@ -31,15 +34,18 @@ class MyBookingsActivity : ProtectedActivity() {
 
         setContentView(R.layout.activity_my_bookings)
 
+        val db = FirebaseFirestore.getInstance()
         val factory = MyBookingsViewModelFactory(
-            BookingRepository(FirebaseFirestore.getInstance()),
+            BookingRepository(db),
+            ReviewRepository(db),
             userId
         )
         viewModel = ViewModelProvider(this, factory)[MyBookingsViewModel::class.java]
 
         val adapter = MyBookingAdapter(
             onCancelClick = { booking -> confirmCancel(booking) },
-            onCallClick = { phone -> openDialer(phone) }
+            onCallClick = { phone -> openDialer(phone) },
+            onRateClick = { booking -> askReview(booking) }
         )
         val rvMyBookings = findViewById<RecyclerView>(R.id.rvMyBookings)
         rvMyBookings.layoutManager = LinearLayoutManager(this)
@@ -98,6 +104,35 @@ class MyBookingsActivity : ProtectedActivity() {
         tab.setTextColor(
             getColor(if (isSelected) R.color.background_main else R.color.text_secondary)
         )
+    }
+
+    private fun askReview(booking: Booking) {
+        val content = layoutInflater.inflate(R.layout.dialog_review, null)
+        val ratingBar = content.findViewById<RatingBar>(R.id.ratingReview)
+        val etComment = content.findViewById<EditText>(R.id.etReviewComment)
+
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(booking.fieldName)
+            .setMessage("Everyone will see your first name, your rating and your comment.")
+            .setView(content)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Send", null)
+            .create()
+
+        // Set here, so that a missing rating keeps the dialog open
+        dialog.setOnShowListener {
+            dialog.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener {
+                val rating = ratingBar.rating.toInt()
+
+                if (rating < 1) {
+                    Toast.makeText(this, "Choose from 1 to 5 stars", Toast.LENGTH_SHORT).show()
+                } else {
+                    viewModel.rate(booking, rating, etComment.text.toString().trim())
+                    dialog.dismiss()
+                }
+            }
+        }
+        dialog.show()
     }
 
     private fun confirmCancel(booking: Booking) {

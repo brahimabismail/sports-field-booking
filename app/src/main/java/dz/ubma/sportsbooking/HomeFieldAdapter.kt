@@ -21,6 +21,7 @@ class HomeFieldAdapter(
     class HomeFieldViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val ivField: ImageView = view.findViewById(R.id.ivField)
         val tvName: TextView = view.findViewById(R.id.tvFieldName)
+        val tvRating: TextView = view.findViewById(R.id.tvFieldRating)
         val tvLocation: TextView = view.findViewById(R.id.tvFieldLocation)
         val tvType: TextView = view.findViewById(R.id.tvFieldType)
         val tvPrice: TextView = view.findViewById(R.id.tvFieldPrice)
@@ -37,6 +38,7 @@ class HomeFieldAdapter(
         val field = getItem(position)
 
         holder.tvName.text = field.name
+        holder.tvRating.text = ReviewFormat.average(field)
         holder.tvLocation.text = "📍 ${field.location}"
         holder.tvPrice.text = "${field.price} DA / hour"
 

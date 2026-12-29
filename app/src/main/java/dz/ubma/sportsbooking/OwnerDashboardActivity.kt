@@ -44,7 +44,10 @@ class OwnerDashboardActivity : ProtectedActivity() {
 
         val adapter = OwnerFieldAdapter(
             onEditClick = { field -> startActivity(EditFieldActivity.newIntent(this, field)) },
-            onDeleteClick = { field -> confirmDelete(field) }
+            onDeleteClick = { field -> confirmDelete(field) },
+            onFieldClick = { field ->
+                startActivity(FieldDetailsActivity.newIntent(this, field, canBook = false))
+            }
         )
         val rvOwnerFields = findViewById<RecyclerView>(R.id.rvOwnerFields)
         rvOwnerFields.layoutManager = LinearLayoutManager(this)

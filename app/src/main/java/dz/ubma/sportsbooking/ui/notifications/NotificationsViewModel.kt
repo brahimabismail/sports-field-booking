@@ -7,12 +7,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.google.firebase.firestore.ListenerRegistration
 import dz.ubma.sportsbooking.BookingFormat
+import dz.ubma.sportsbooking.ReviewFormat
 import dz.ubma.sportsbooking.data.model.AppNotification
 import dz.ubma.sportsbooking.data.model.Booking
 import dz.ubma.sportsbooking.data.model.BookingStatus
 import dz.ubma.sportsbooking.data.model.Field
 import dz.ubma.sportsbooking.data.model.FieldStatus
 import dz.ubma.sportsbooking.data.model.NotificationTarget
+import dz.ubma.sportsbooking.data.model.Review
 import dz.ubma.sportsbooking.data.model.UserRole
 import dz.ubma.sportsbooking.data.model.isCancelledByOwner
 import dz.ubma.sportsbooking.data.model.ownerReason
@@ -20,9 +22,10 @@ import dz.ubma.sportsbooking.data.model.shownStatus
 import dz.ubma.sportsbooking.data.repository.BookingRepository
 import dz.ubma.sportsbooking.data.repository.FieldRepository
 import dz.ubma.sportsbooking.data.repository.NotificationStore
+import dz.ubma.sportsbooking.data.repository.ReviewRepository
 
 /**
- * Builds the notifications from the bookings and the fields themselves: their status and
+ * Builds the notifications from the bookings, the fields and the reviews: their status and
  * the time of its last change. Nothing else is stored in Firestore, so a notification
  * can never be missing, duplicated or sent by somebody else.
  *
@@ -31,6 +34,7 @@ import dz.ubma.sportsbooking.data.repository.NotificationStore
 class NotificationsViewModel(
     private val bookingRepository: BookingRepository,
     private val fieldRepository: FieldRepository,
+    private val reviewRepository: ReviewRepository,
     private val store: NotificationStore,
     private val userId: String,
     private val role: String,
@@ -45,6 +49,7 @@ class NotificationsViewModel(
 
     private var bookings: List<Booking> = emptyList()
     private var fields: List<Field> = emptyList()
+    private var reviews: List<Review> = emptyList()
 
     // Collections that still have to answer once before anything is shown
     private var isBookingsLoaded = false
@@ -66,7 +71,8 @@ class NotificationsViewModel(
             }
             UserRole.OWNER -> listOf(
                 bookingRepository.listenToOwnerBookings(userId, ::onBookings),
-                fieldRepository.listenToOwnerFields(userId, ::onFields)
+                fieldRepository.listenToOwnerFields(userId, ::onFields),
+                reviewRepository.listenToOwnerReviews(userId, ::onReviews)
             )
             else -> {
                 isFieldsLoaded = true
@@ -100,13 +106,23 @@ class NotificationsViewModel(
         show()
     }
 
+    private fun onReviews(result: List<Review>?, error: Exception?) {
+        if (error != null) {
+            Log.e(TAG, "Loading the reviews failed", error)
+            return
+        }
+        reviews = result.orEmpty()
+        show()
+    }
+
     private fun show() {
         if (!isBookingsLoaded || !isFieldsLoaded) return
 
         val all = when (role) {
             UserRole.ADMIN -> fields.mapNotNull { adminNotification(it) }
             UserRole.OWNER -> bookings.mapNotNull { ownerNotification(it) } +
-                    fields.mapNotNull { ownerNotification(it) }
+                    fields.mapNotNull { ownerNotification(it) } +
+                    reviews.mapNotNull { ownerNotification(it) }
             else -> bookings.mapNotNull { customerNotification(it) }
         }
 
@@ -203,6 +219,20 @@ class NotificationsViewModel(
         )
     }
 
+    private fun ownerNotification(review: Review): AppNotification? {
+        val time = review.createdAt?.toDate()?.time ?: return null
+
+        val text = "${review.fieldName}  ${ReviewFormat.stars(review.rating)}"
+        return AppNotification(
+            id = "review_${review.id}",
+            title = "New review from ${review.customerName}",
+            text = if (review.comment.isBlank()) text else "$text\n${review.comment}",
+            time = time,
+            isNew = time > lastSeen,
+            target = NotificationTarget.OWNER_FIELDS
+        )
+    }
+
     private fun adminNotification(field: Field): AppNotification? {
         if (field.status != FieldStatus.PENDING) return null
 
@@ -230,6 +260,7 @@ class NotificationsViewModel(
 class NotificationsViewModelFactory(
     private val bookingRepository: BookingRepository,
     private val fieldRepository: FieldRepository,
+    private val reviewRepository: ReviewRepository,
     private val store: NotificationStore,
     private val userId: String,
     private val role: String,
@@ -240,7 +271,7 @@ class NotificationsViewModelFactory(
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(NotificationsViewModel::class.java)) {
             return NotificationsViewModel(
-                bookingRepository, fieldRepository, store, userId, role, marksAsSeen
+                bookingRepository, fieldRepository, reviewRepository, store, userId, role, marksAsSeen
             ) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class")

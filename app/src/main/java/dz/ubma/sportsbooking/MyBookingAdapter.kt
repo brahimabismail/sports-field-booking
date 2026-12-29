@@ -13,6 +13,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import dz.ubma.sportsbooking.data.model.Booking
 import dz.ubma.sportsbooking.data.model.canBeCancelled
+import dz.ubma.sportsbooking.data.model.canBeReviewed
 import dz.ubma.sportsbooking.data.model.isCancelledByOwner
 import dz.ubma.sportsbooking.data.model.ownerReason
 import dz.ubma.sportsbooking.data.model.shownStatus
@@ -20,7 +21,8 @@ import dz.ubma.sportsbooking.data.model.shownStatus
 /** The bookings of the signed-in customer. */
 class MyBookingAdapter(
     private val onCancelClick: (Booking) -> Unit,
-    private val onCallClick: (String) -> Unit
+    private val onCallClick: (String) -> Unit,
+    private val onRateClick: (Booking) -> Unit
 ) : ListAdapter<Booking, MyBookingAdapter.MyBookingViewHolder>(DIFF) {
 
     private var phones: Map<String, String> = emptyMap()
@@ -36,6 +38,7 @@ class MyBookingAdapter(
         val tvPrice: TextView = view.findViewById(R.id.tvItemBookingTotalPrice)
         val tvReason: TextView = view.findViewById(R.id.tvItemBookingReason)
         val btnCall: Button = view.findViewById(R.id.btnCallOwner)
+        val btnRate: Button = view.findViewById(R.id.btnRateField)
         val btnCancel: Button = view.findViewById(R.id.btnCancelBooking)
     }
 
@@ -68,6 +71,9 @@ class MyBookingAdapter(
 
         holder.btnCancel.visibility = if (booking.canBeCancelled()) View.VISIBLE else View.GONE
         holder.btnCancel.setOnClickListener { onCancelClick(booking) }
+
+        holder.btnRate.visibility = if (booking.canBeReviewed()) View.VISIBLE else View.GONE
+        holder.btnRate.setOnClickListener { onRateClick(booking) }
 
         val reason = booking.ownerReason
         holder.tvReason.visibility = if (reason.isBlank()) View.GONE else View.VISIBLE

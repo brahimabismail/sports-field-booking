@@ -34,7 +34,14 @@ class AdminFieldsActivity : AdminListActivity<AdminField>() {
 
     override fun createAdapter() = AdminFieldAdapter(
         onDetailsClick = { item ->
-            startActivity(FieldDetailsActivity.newIntent(this, item.field, canBook = false))
+            startActivity(
+                FieldDetailsActivity.newIntent(
+                    this,
+                    item.field,
+                    canBook = false,
+                    canDeleteReviews = true
+                )
+            )
         },
         onApproveClick = { item ->
             confirm("Approve field", "\"${item.field.name}\" will be visible to customers.", "Approve") {

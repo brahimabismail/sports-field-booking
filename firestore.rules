@@ -155,6 +155,23 @@ service cloud.firestore {
                .hasOnly(["status", "updatedAt", "cancellationReason"]);
     }
 
+    // Bookings use the local time of Algeria (UTC+1); request.time is in UTC.
+    function hasEnded(booking) {
+      return booking.bookingDate < today()
+          || (booking.bookingDate == today()
+              && request.time.hours() + 1 >= booking.startHour + booking.durationHours);
+    }
+
+    // The average of a field changes only together with a new review of this field.
+    function validNewRating(fieldId) {
+      let reviewId = request.resource.data.lastReviewId;
+      let review = getAfter(/databases/$(database)/documents/reviews/$(reviewId)).data;
+      return !exists(/databases/$(database)/documents/reviews/$(reviewId))
+          && review.fieldId == fieldId
+          && request.resource.data.ratingCount == resource.data.get("ratingCount", 0) + 1
+          && request.resource.data.ratingSum == resource.data.get("ratingSum", 0) + review.rating;
+    }
+
     // Only the status changes, together with the time of the change.
     function statusChange(oldStatus, newStatus) {
       return resource.data.status == oldStatus
@@ -231,6 +248,12 @@ service cloud.firestore {
                     && validStatusAfterEdit()
                     && validField(request.resource.data);
 
+      // A customer sends a review.
+      allow update: if isActive()
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(["ratingSum", "ratingCount", "lastReviewId"])
+                    && validNewRating(fieldId);
+
       allow delete: if isOwner()
                     && resource.data.get("ownerId", "") == request.auth.uid;
     }
@@ -297,6 +320,16 @@ service cloud.firestore {
                     && slotReleased(resource.data, 1)
                     && slotReleased(resource.data, 2);
 
+      // The customer rates the field, once (see "reviews").
+      allow update: if isActive()
+                    && resource.data.userId == request.auth.uid
+                    && resource.data.status == "CONFIRMED"
+                    && resource.data.get("reviewed", false) == false
+                    && request.resource.data.reviewed == true
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(["reviewed"])
+                    && existsAfter(/databases/$(database)/documents/reviews/$(bookingId));
+
       allow delete: if false;
 
       // Phone numbers of the customer and of the owner. The document id is the user id.
@@ -360,6 +393,40 @@ service cloud.firestore {
             && data.hour >= booking.startHour
             && data.hour < booking.startHour + booking.durationHours
             && slot == data.fieldId + "_" + data.bookingDate + "_" + string(data.hour);
+      }
+    }
+
+    // ---------- Reviews ----------
+
+    // The document id is the id of the booking: one review per booking.
+    match /reviews/{reviewId} {
+      allow read: if isActive();
+
+      allow create: if isActive() && validReview();
+
+      // Nobody can change a review. An admin can remove an offensive one.
+      allow delete: if isAdmin();
+
+      function validReview() {
+        let data = request.resource.data;
+        let booking = get(/databases/$(database)/documents/bookings/$(reviewId)).data;
+        return data.keys().hasOnly(["fieldId", "fieldName", "ownerId", "customerName",
+                                    "rating", "comment", "createdAt"])
+            && booking.userId == request.auth.uid
+            && booking.status == "CONFIRMED"
+            && booking.get("reviewed", false) == false
+            && hasEnded(booking)
+            && data.fieldId == booking.fieldId
+            && data.fieldName == booking.fieldName
+            && data.ownerId == booking.ownerId
+            && data.customerName == booking.customerName.split(" ")[0]
+            && data.rating is int && data.rating >= 1 && data.rating <= 5
+            && data.comment is string && data.comment.size() <= 500
+            && data.createdAt == request.time
+            && getAfter(/databases/$(database)/documents/bookings/$(reviewId))
+                 .data.reviewed == true
+            && getAfter(/databases/$(database)/documents/fields/$(data.fieldId))
+                 .data.lastReviewId == reviewId;
       }
     }
 

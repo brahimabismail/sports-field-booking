@@ -12,6 +12,7 @@
 - عرض تفاصيل الملعب: الصورة والسعر والوصف وساعات العمل، وفتح موقعه في خرائط Google.
 - إرسال طلب حجز من ساعة إلى 3 ساعات، خلال 30 يومًا القادمة.
 - متابعة الحجوزات وإلغاؤها قبل بدايتها، ومعرفة سبب الرفض.
+- تقييم الملعب بالنجوم مع تعليق بعد انتهاء الحجز.
 
 ### 🏟️ صاحب الملعب (Owner)
 - إضافة ملاعبه وتعديلها وحذفها، وتحديد السعر وساعات العمل واختيار الموقع على الخريطة.
@@ -23,6 +24,7 @@
 - قبول الملاعب الجديدة أو رفضها قبل ظهورها للمستخدمين.
 - حظر المستخدمين وأصحاب الملاعب أو رفع الحظر عنهم.
 - مراقبة كل الحجوزات، مع البحث والتصفية.
+- حذف التقييمات المسيئة.
 
 ### 🔔 مشترك
 - إشعارات داخل التطبيق حسب نوع الحساب.
@@ -58,9 +60,10 @@ firestore.rules                 قواعد الأمان
 | المجموعة | الحقول |
 |---|---|
 | `users` | `uid`, `fullName`, `email`, `phone`, `role`, `status`, `createdAt` |
-| `fields` | `name`, `location`, `price`, `description`, `imageUrl`, `capacity`, `openHour`, `closeHour`, `latitude`, `longitude`, `ownerId`, `status`, `ownerBlocked`, `statusChangedAt` |
-| `bookings` | `fieldId`, `fieldName`, `fieldLocation`, `fieldImageUrl`, `userId`, `ownerId`, `customerName`, `customerEmail`, `bookingDate`, `startTime`, `endTime`, `startHour`, `durationHours`, `totalPrice`, `status`, `rejectionReason`, `cancellationReason`, `createdAt`, `updatedAt` |
+| `fields` | `name`, `location`, `price`, `description`, `imageUrl`, `capacity`, `openHour`, `closeHour`, `latitude`, `longitude`, `ownerId`, `status`, `ownerBlocked`, `statusChangedAt`, `ratingSum`, `ratingCount`, `lastReviewId` |
+| `bookings` | `fieldId`, `fieldName`, `fieldLocation`, `fieldImageUrl`, `userId`, `ownerId`, `customerName`, `customerEmail`, `bookingDate`, `startTime`, `endTime`, `startHour`, `durationHours`, `totalPrice`, `status`, `rejectionReason`, `cancellationReason`, `reviewed`, `createdAt`, `updatedAt` |
 | `bookings/{id}/contacts` | `phone` |
+| `reviews` | `fieldId`, `fieldName`, `ownerId`, `customerName`, `rating`, `comment`, `createdAt` |
 | `bookingSlots` | `bookingId`, `fieldId`, `bookingDate`, `hour` |
 
 - `role`: ‏`user` أو `owner` أو `admin`
@@ -102,7 +105,6 @@ firestore.rules                 قواعد الأمان
 - رفع الصور من الهاتف.
 - الدفع الإلكتروني.
 - عرض الملاعب على الخريطة.
-- التقييمات وآراء المستخدمين.
 
 ## 📄 الرخصة
 

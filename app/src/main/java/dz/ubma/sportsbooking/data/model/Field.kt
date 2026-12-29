@@ -22,6 +22,10 @@ data class Field(
     var latitude: Double? = null,
     var longitude: Double? = null,
 
+    // Updated with each review: average = ratingSum / ratingCount
+    var ratingSum: Long = 0,
+    var ratingCount: Long = 0,
+
     // Changed by an admin. Fields without a status existed before approvals: they are active
     var status: String = FieldStatus.ACTIVE,
     var ownerBlocked: Boolean = false,

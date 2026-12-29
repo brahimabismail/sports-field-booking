@@ -43,6 +43,9 @@ data class Booking(
     // Empty when the customer cancelled.
     var cancellationReason: String = "",
 
+    // True once the customer rated the field
+    var reviewed: Boolean = false,
+
     // Timestamps
     @ServerTimestamp
     var createdAt: Timestamp? = null,
@@ -69,6 +72,10 @@ fun Booking.isUpcoming(): Boolean = when (status) {
     BookingStatus.CONFIRMED -> !isPast(startHour + durationHours)
     else -> false
 }
+
+/** The customer can rate the field once, after an accepted booking is finished. */
+fun Booking.canBeReviewed(): Boolean =
+    status == BookingStatus.CONFIRMED && isPast(startHour + durationHours) && !reviewed
 
 /** True if the owner, not the customer, cancelled the booking. */
 fun Booking.isCancelledByOwner(): Boolean =

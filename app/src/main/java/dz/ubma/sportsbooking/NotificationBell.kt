@@ -8,6 +8,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import dz.ubma.sportsbooking.data.repository.BookingRepository
 import dz.ubma.sportsbooking.data.repository.FieldRepository
 import dz.ubma.sportsbooking.data.repository.NotificationStore
+import dz.ubma.sportsbooking.data.repository.ReviewRepository
 import dz.ubma.sportsbooking.ui.notifications.NotificationsViewModel
 import dz.ubma.sportsbooking.ui.notifications.NotificationsViewModelFactory
 
@@ -49,6 +50,7 @@ class NotificationBell(activity: AppCompatActivity, userId: String, role: String
             val factory = NotificationsViewModelFactory(
                 BookingRepository(db),
                 FieldRepository(db),
+                ReviewRepository(db),
                 NotificationStore(activity),
                 userId,
                 role,

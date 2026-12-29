@@ -10,9 +10,11 @@ import dz.ubma.sportsbooking.data.model.Booking
 import dz.ubma.sportsbooking.data.model.canBeCancelled
 import dz.ubma.sportsbooking.data.model.isUpcoming
 import dz.ubma.sportsbooking.data.repository.BookingRepository
+import dz.ubma.sportsbooking.data.repository.ReviewRepository
 
 class MyBookingsViewModel(
     private val repository: BookingRepository,
+    private val reviewRepository: ReviewRepository,
     private val userId: String
 ) : ViewModel() {
 
@@ -83,6 +85,23 @@ class MyBookingsViewModel(
         }
     }
 
+    fun rate(booking: Booking, rating: Int, comment: String) {
+        if (isBusy) return
+
+        isBusy = true
+        reviewRepository.addReview(booking, rating, comment) { saved, error ->
+            isBusy = false
+
+            if (error != null) Log.e(TAG, "Saving the review failed", error)
+
+            _message.value = when (saved) {
+                true -> "Thank you for your review!"
+                false -> "This booking can no longer be rated."
+                null -> "Could not send the review. Please try again."
+            }
+        }
+    }
+
     fun messageShown() {
         _message.value = null
     }
@@ -111,13 +130,14 @@ class MyBookingsViewModel(
 
 class MyBookingsViewModelFactory(
     private val repository: BookingRepository,
+    private val reviewRepository: ReviewRepository,
     private val userId: String
 ) : ViewModelProvider.Factory {
 
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(MyBookingsViewModel::class.java)) {
-            return MyBookingsViewModel(repository, userId) as T
+            return MyBookingsViewModel(repository, reviewRepository, userId) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class")
     }

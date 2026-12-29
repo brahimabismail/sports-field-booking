@@ -11,9 +11,20 @@ import android.widget.Toast
 import com.bumptech.glide.Glide
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
+import androidx.appcompat.app.AlertDialog
+import androidx.lifecycle.ViewModelProvider
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.google.firebase.firestore.FirebaseFirestore
 import dz.ubma.sportsbooking.data.model.Field
+import dz.ubma.sportsbooking.data.model.Review
+import dz.ubma.sportsbooking.data.repository.ReviewRepository
+import dz.ubma.sportsbooking.ui.reviews.FieldReviewsViewModel
+import dz.ubma.sportsbooking.ui.reviews.FieldReviewsViewModelFactory
 
 class FieldDetailsActivity : ProtectedActivity() {
+
+    private lateinit var reviewsViewModel: FieldReviewsViewModel
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -60,7 +71,9 @@ class FieldDetailsActivity : ProtectedActivity() {
             finish()
         }
 
-        // The admin only reads the information
+        showReviews(field)
+
+        // The admin and the owner only read the information
         if (!intent.getBooleanExtra(EXTRA_CAN_BOOK, true)) {
             btnBookNow.visibility = View.GONE
         }
@@ -79,12 +92,79 @@ class FieldDetailsActivity : ProtectedActivity() {
         }
     }
 
+    private fun showReviews(field: Field) {
+        val factory = FieldReviewsViewModelFactory(
+            ReviewRepository(FirebaseFirestore.getInstance()),
+            field.id
+        )
+        reviewsViewModel = ViewModelProvider(this, factory)[FieldReviewsViewModel::class.java]
+
+        val canDelete = intent.getBooleanExtra(EXTRA_CAN_DELETE_REVIEWS, false)
+        val adapter = ReviewAdapter(
+            onDeleteClick = if (canDelete) { review -> confirmDelete(review) } else null
+        )
+        val rvReviews = findViewById<RecyclerView>(R.id.rvReviews)
+        rvReviews.layoutManager = LinearLayoutManager(this)
+        rvReviews.adapter = adapter
+
+        val tvRating = findViewById<TextView>(R.id.tvFieldRating)
+        tvRating.text = ReviewFormat.average(field)
+
+        reviewsViewModel.reviews.observe(this) { reviews ->
+            adapter.submitList(reviews)
+            tvRating.text = ReviewFormat.average(
+                reviews.sumOf { it.rating },
+                reviews.size.toLong()
+            )
+            findViewById<View>(R.id.tvReviewsEmpty).visibility =
+                if (reviews.isEmpty()) View.VISIBLE else View.GONE
+        }
+
+        reviewsViewModel.message.observe(this) { message ->
+            if (message != null) {
+                Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+                reviewsViewModel.messageShown()
+            }
+        }
+    }
+
+    private fun confirmDelete(review: Review) {
+        AlertDialog.Builder(this)
+            .setTitle("Delete review")
+            .setMessage("Delete the review of ${review.customerName}? This cannot be undone.")
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Delete") { _, _ -> reviewsViewModel.delete(review) }
+            .show()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (::reviewsViewModel.isInitialized) reviewsViewModel.startListening()
+    }
+
+    override fun onStop() {
+        if (::reviewsViewModel.isInitialized) reviewsViewModel.stopListening()
+        super.onStop()
+    }
+
+    // Called by ProtectedActivity right before signing out
+    override fun onBeforeLogout() {
+        reviewsViewModel.stopListening()
+    }
+
     companion object {
         private const val EXTRA_CAN_BOOK = "can_book"
+        private const val EXTRA_CAN_DELETE_REVIEWS = "can_delete_reviews"
 
-        fun newIntent(context: Context, field: Field, canBook: Boolean = true): Intent =
+        fun newIntent(
+            context: Context,
+            field: Field,
+            canBook: Boolean = true,
+            canDeleteReviews: Boolean = false
+        ): Intent =
             Intent(context, FieldDetailsActivity::class.java)
                 .putField(field)
                 .putExtra(EXTRA_CAN_BOOK, canBook)
+                .putExtra(EXTRA_CAN_DELETE_REVIEWS, canDeleteReviews)
     }
 }

@@ -16,12 +16,14 @@ import dz.ubma.sportsbooking.data.model.Field
 /** Adapter for the owner's own fields on the Owner dashboard. */
 class OwnerFieldAdapter(
     private val onEditClick: (Field) -> Unit,
-    private val onDeleteClick: (Field) -> Unit
+    private val onDeleteClick: (Field) -> Unit,
+    private val onFieldClick: (Field) -> Unit
 ) : ListAdapter<Field, OwnerFieldAdapter.OwnerFieldViewHolder>(DIFF) {
 
     class OwnerFieldViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val ivField: ImageView = view.findViewById(R.id.ivOwnerField)
         val tvName: TextView = view.findViewById(R.id.tvOwnerFieldName)
+        val tvRating: TextView = view.findViewById(R.id.tvOwnerFieldRating)
         val tvLocation: TextView = view.findViewById(R.id.tvOwnerFieldLocation)
         val tvCapacity: TextView = view.findViewById(R.id.tvOwnerFieldCapacity)
         val tvPrice: TextView = view.findViewById(R.id.tvOwnerFieldPrice)
@@ -40,6 +42,8 @@ class OwnerFieldAdapter(
         val field = getItem(position)
 
         holder.tvName.text = field.name
+        holder.tvRating.text = ReviewFormat.average(field)
+        holder.itemView.setOnClickListener { onFieldClick(field) }
         holder.tvLocation.text = "📍 ${field.location}"
         holder.tvCapacity.text = "${field.capacity} vs ${field.capacity}"
         holder.tvPrice.text = "${field.price} DA / hour"
