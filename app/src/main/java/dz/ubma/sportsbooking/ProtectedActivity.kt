@@ -6,6 +6,9 @@ import android.graphics.Color
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
+import dz.ubma.sportsbooking.data.repository.UserRepository
 
 /**
  * Base class for every screen that requires a signed-in user
@@ -28,6 +31,9 @@ abstract class ProtectedActivity : AppCompatActivity() {
 
     private var redirecting = false
 
+    // Leaves the screen as soon as an admin blocks the account
+    private var accountListener: ListenerRegistration? = null
+
     // Live guard: leaves the screen if the user becomes signed out for any reason
     // (logout, account deleted/disabled, expired session).
     private val authListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
@@ -48,6 +54,7 @@ abstract class ProtectedActivity : AppCompatActivity() {
     override fun onStart() {
         super.onStart()
         FirebaseAuth.getInstance().addAuthStateListener(authListener)
+        startAccountListener()
     }
 
     // Re-checked every time the screen comes back to the foreground
@@ -57,8 +64,27 @@ abstract class ProtectedActivity : AppCompatActivity() {
     }
 
     override fun onStop() {
+        stopAccountListener()
         FirebaseAuth.getInstance().removeAuthStateListener(authListener)
         super.onStop()
+    }
+
+    private fun startAccountListener() {
+        stopAccountListener()
+        val userId = FirebaseAuth.getInstance().currentUser?.uid ?: return
+
+        accountListener = UserRepository(FirebaseFirestore.getInstance())
+            .listenToProfile(userId) { profile, _ ->
+                if (profile?.isBlocked == true) {
+                    signOutSafely()
+                    leaveTo(LoginActivity.blockedIntent(this))
+                }
+            }
+    }
+
+    private fun stopAccountListener() {
+        accountListener?.remove()
+        accountListener = null
     }
 
     /** Called right before signing out. Override to stop Firestore listeners, etc. */
@@ -83,26 +109,35 @@ abstract class ProtectedActivity : AppCompatActivity() {
 
     // The single logout implementation of the whole app
     private fun logout() {
-        // Stop listening first, so nothing runs after the sign out
-        FirebaseAuth.getInstance().removeAuthStateListener(authListener)
-        onBeforeLogout()
-
         // 1) Clear the Firebase session
-        FirebaseAuth.getInstance().signOut()
+        signOutSafely()
 
         // 2) Go to Login and clear the back stack
         redirectToLogin()
     }
 
-    private fun redirectToLogin() {
-        if (redirecting) return
-        redirecting = true
+    private fun signOutSafely() {
+        // Stop listening first, so nothing runs after the sign out
+        FirebaseAuth.getInstance().removeAuthStateListener(authListener)
+        stopAccountListener()
+        onBeforeLogout()
 
+        FirebaseAuth.getInstance().signOut()
+    }
+
+    private fun redirectToLogin() {
         val intent = Intent(this, LoginActivity::class.java).apply {
             // Clears the whole back stack: Back on the Login screen exits the app
             // and can never return to an authenticated screen.
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         }
+        leaveTo(intent)
+    }
+
+    private fun leaveTo(intent: Intent) {
+        if (redirecting) return
+        redirecting = true
+
         startActivity(intent)
         finish()
     }

@@ -1,0 +1,438 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Helpers ----------
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function myRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    // Signed in and not blocked by an admin. Accounts without a status are active.
+    function isActive() {
+      return signedIn()
+          && (!exists(/databases/$(database)/documents/users/$(request.auth.uid))
+              || get(/databases/$(database)/documents/users/$(request.auth.uid))
+                   .data.get("status", "active") != "blocked");
+    }
+
+    function isAdmin() {
+      return signedIn() && myRole() == "admin";
+    }
+
+    function isOwner() {
+      return isActive() && myRole() == "owner";
+    }
+
+    function validField(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 100
+          && data.location is string && data.location.size() > 0 && data.location.size() <= 200
+          && data.price is int && data.price > 0
+          && data.capacity is int && data.capacity > 0
+          && data.description is string && data.description.size() <= 2000
+          && data.imageUrl is string && data.imageUrl.size() <= 2000
+          && openHour(data) is int && openHour(data) >= 0
+          && closeHour(data) is int && closeHour(data) <= 24
+          && openHour(data) < closeHour(data)
+          && validMapPoint(data);
+    }
+
+    // The place on the map is optional, but needs both numbers.
+    function validMapPoint(data) {
+      return (!("latitude" in data) && !("longitude" in data))
+          || (data.latitude is number && data.latitude >= -90 && data.latitude <= 90
+              && data.longitude is number && data.longitude >= -180 && data.longitude <= 180);
+    }
+
+    // Fields created before working hours existed are open from 8 to 23.
+    function openHour(field) {
+      return field.get("openHour", 8);
+    }
+
+    function closeHour(field) {
+      return field.get("closeHour", 23);
+    }
+
+    // 8 -> "08:00"
+    function hourText(hour) {
+      return hour < 10 ? "0" + string(hour) + ":00" : string(hour) + ":00";
+    }
+
+    // 7 -> "07"
+    function twoDigits(number) {
+      return number < 10 ? "0" + string(number) : string(number);
+    }
+
+    // "2026-12-25". Dates in this format sort correctly as text.
+    function today() {
+      return string(request.time.year()) + "-" + twoDigits(request.time.month())
+          + "-" + twoDigits(request.time.day());
+    }
+
+    // Status changes that the owner of a field may make by editing it. An admin approves
+    // again a rejected field, and an active field whose visible information changed.
+    function validStatusAfterEdit() {
+      let oldStatus = resource.data.get("status", "active");
+      let newStatus = request.resource.data.get("status", "active");
+      let importantChange = request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(["name", "location", "latitude", "longitude", "description", "imageUrl"]);
+
+      return (newStatus == oldStatus && !(oldStatus == "active" && importantChange))
+          || (newStatus == "pending" && oldStatus == "rejected")
+          || (newStatus == "pending" && oldStatus == "active" && importantChange);
+    }
+
+    // One document per booked hour: {fieldId}_{date}_{hour}
+    function slotId(booking, offset) {
+      return booking.fieldId + "_" + booking.bookingDate + "_"
+          + string(booking.startHour + offset);
+    }
+
+    function slotFree(booking, offset) {
+      return booking.durationHours <= offset
+          || !exists(/databases/$(database)/documents/bookingSlots/$(slotId(booking, offset)));
+    }
+
+    // True if, after this write, the hour belongs to the booking.
+    function slotHeld(booking, bookingId, offset) {
+      return booking.durationHours <= offset
+          || getAfter(/databases/$(database)/documents/bookingSlots/$(slotId(booking, offset)))
+               .data.bookingId == bookingId;
+    }
+
+    // True if, after this write, the hour is free again.
+    function slotReleased(booking, offset) {
+      return booking.durationHours <= offset
+          || !existsAfter(/databases/$(database)/documents/bookingSlots/$(slotId(booking, offset)));
+    }
+
+    function validBooking(data) {
+      let field = get(/databases/$(database)/documents/fields/$(data.fieldId)).data;
+      return field.get("status", "active") == "active"
+          && field.get("ownerBlocked", false) == false
+          && data.ownerId == field.ownerId
+          && data.ownerId != request.auth.uid
+          && data.fieldName == field.name
+          && data.fieldLocation == field.location
+          && data.fieldImageUrl == field.imageUrl
+          && data.bookingDate is string
+          && data.bookingDate.matches("[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])")
+          && data.bookingDate >= today()
+          && data.startHour is int
+          && data.durationHours is int
+          && data.durationHours >= 1 && data.durationHours <= 3
+          && data.startHour >= openHour(field)
+          && data.startHour + data.durationHours <= closeHour(field)
+          && data.startTime == hourText(data.startHour)
+          && data.endTime == hourText(data.startHour + data.durationHours)
+          && data.totalPrice == field.price * data.durationHours;
+    }
+
+    function rejection() {
+      return resource.data.status == "PENDING"
+          && request.resource.data.status == "REJECTED"
+          && request.resource.data.updatedAt == request.time
+          && request.resource.data.get("rejectionReason", "") is string
+          && request.resource.data.get("rejectionReason", "").size() <= 200
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(["status", "updatedAt", "rejectionReason"]);
+    }
+
+    // The owner cancels an accepted booking and explains why.
+    function ownerCancellation() {
+      return resource.data.status == "CONFIRMED"
+          && request.resource.data.status == "CANCELLED"
+          && request.resource.data.updatedAt == request.time
+          && request.resource.data.cancellationReason is string
+          && request.resource.data.cancellationReason.size() > 0
+          && request.resource.data.cancellationReason.size() <= 200
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(["status", "updatedAt", "cancellationReason"]);
+    }
+
+    // Bookings use the local time of Algeria (UTC+1); request.time is in UTC.
+    function hasEnded(booking) {
+      return booking.bookingDate < today()
+          || (booking.bookingDate == today()
+              && request.time.hours() + 1 >= booking.startHour + booking.durationHours);
+    }
+
+    // The average of a field changes only together with a new review of this field.
+    function validNewRating(fieldId) {
+      let reviewId = request.resource.data.lastReviewId;
+      let review = getAfter(/databases/$(database)/documents/reviews/$(reviewId)).data;
+      return !exists(/databases/$(database)/documents/reviews/$(reviewId))
+          && review.fieldId == fieldId
+          && request.resource.data.ratingCount == resource.data.get("ratingCount", 0) + 1
+          && request.resource.data.ratingSum == resource.data.get("ratingSum", 0) + review.rating;
+    }
+
+    // Only the status changes, together with the time of the change.
+    function statusChange(oldStatus, newStatus) {
+      return resource.data.status == oldStatus
+          && request.resource.data.status == newStatus
+          && request.resource.data.updatedAt == request.time
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(["status", "updatedAt"]);
+    }
+
+    // ---------- Users ----------
+
+    match /users/{userId} {
+      allow read: if signedIn() && (request.auth.uid == userId || isAdmin());
+
+      // Public registration: "user" or "owner" only, never "admin".
+      allow create: if signedIn()
+                    && request.auth.uid == userId
+                    && request.resource.data.keys().hasOnly(
+                         ["uid", "fullName", "email", "role", "createdAt"])
+                    && request.resource.data.uid == userId
+                    && request.resource.data.role in ["user", "owner"]
+                    && request.resource.data.email == request.auth.token.email
+                    && request.resource.data.fullName is string
+                    && request.resource.data.fullName.size() > 0
+                    && request.resource.data.fullName.size() <= 100
+                    && request.resource.data.createdAt is int;
+
+      // An admin can block or unblock users and owners, but not other admins.
+      allow update: if isAdmin()
+                    && resource.data.role != "admin"
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(["status"])
+                    && request.resource.data.status in ["active", "blocked"];
+
+      // Users can edit only their name and phone. Role and email stay fixed.
+      allow update: if isActive()
+                    && request.auth.uid == userId
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(["fullName", "phone"])
+                    && request.resource.data.fullName is string
+                    && request.resource.data.fullName.size() > 0
+                    && request.resource.data.fullName.size() <= 100
+                    && request.resource.data.get("phone", "") is string
+                    && request.resource.data.get("phone", "").size() <= 30;
+
+      allow delete: if false;
+    }
+
+    // ---------- Fields ----------
+
+    match /fields/{fieldId} {
+      allow read: if isActive();
+
+      // Admins keep full control, as before.
+      allow write: if isAdmin();
+
+      // Owners can add fields only under their own account. An admin approves them.
+      allow create: if isOwner()
+                    && request.resource.data.keys().hasOnly(
+                         ["name", "location", "price", "description",
+                          "imageUrl", "capacity", "openHour", "closeHour",
+                          "latitude", "longitude", "ownerId", "status"])
+                    && request.resource.data.ownerId == request.auth.uid
+                    && request.resource.data.status == "pending"
+                    && validField(request.resource.data);
+
+      // Owners can edit their own fields, but not ownerId.
+      allow update: if isOwner()
+                    && resource.data.get("ownerId", "") == request.auth.uid
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(["name", "location", "price", "description",
+                                   "imageUrl", "capacity", "openHour", "closeHour",
+                                   "latitude", "longitude", "status"])
+                    && validStatusAfterEdit()
+                    && validField(request.resource.data);
+
+      // A customer sends a review.
+      allow update: if isActive()
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(["ratingSum", "ratingCount", "lastReviewId"])
+                    && validNewRating(fieldId);
+
+      allow delete: if isOwner()
+                    && resource.data.get("ownerId", "") == request.auth.uid;
+    }
+
+    // ---------- Bookings ----------
+
+    match /bookings/{bookingId} {
+      // Visible only to the customer, the field's owner and admins.
+      allow read: if isActive()
+                  && (resource.data.userId == request.auth.uid
+                      || resource.data.ownerId == request.auth.uid
+                      || isAdmin());
+
+      // A customer sends a request for hours that are still free.
+      allow create: if isActive()
+                    && request.resource.data.keys().hasOnly(
+                         ["fieldId", "fieldName", "fieldLocation", "fieldImageUrl",
+                          "userId", "ownerId", "customerName", "customerEmail",
+                          "bookingDate", "startTime", "endTime", "startHour",
+                          "durationHours", "totalPrice", "status",
+                          "createdAt", "updatedAt"])
+                    && request.resource.data.userId == request.auth.uid
+                    && request.resource.data.customerEmail == request.auth.token.email
+                    && request.resource.data.customerName ==
+                         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.fullName
+                    && request.resource.data.status == "PENDING"
+                    && request.resource.data.createdAt == request.time
+                    && request.resource.data.updatedAt == request.time
+                    && validBooking(request.resource.data)
+                    && slotFree(request.resource.data, 0)
+                    && slotFree(request.resource.data, 1)
+                    && slotFree(request.resource.data, 2);
+
+      // The owner accepts: only together with the slots of every booked hour.
+      allow update: if isActive()
+                    && resource.data.ownerId == request.auth.uid
+                    && statusChange("PENDING", "CONFIRMED")
+                    && slotHeld(resource.data, bookingId, 0)
+                    && slotHeld(resource.data, bookingId, 1)
+                    && slotHeld(resource.data, bookingId, 2);
+
+      // The owner rejects, with an optional reason.
+      allow update: if isActive()
+                    && resource.data.ownerId == request.auth.uid
+                    && rejection();
+
+      // The owner cancels an accepted booking (frees its hours).
+      allow update: if isActive()
+                    && resource.data.ownerId == request.auth.uid
+                    && ownerCancellation()
+                    && slotReleased(resource.data, 0)
+                    && slotReleased(resource.data, 1)
+                    && slotReleased(resource.data, 2);
+
+      // The customer cancels a request, or an accepted booking (frees its hours).
+      allow update: if isActive()
+                    && resource.data.userId == request.auth.uid
+                    && statusChange("PENDING", "CANCELLED");
+
+      allow update: if isActive()
+                    && resource.data.userId == request.auth.uid
+                    && statusChange("CONFIRMED", "CANCELLED")
+                    && slotReleased(resource.data, 0)
+                    && slotReleased(resource.data, 1)
+                    && slotReleased(resource.data, 2);
+
+      // The customer rates the field, once (see "reviews").
+      allow update: if isActive()
+                    && resource.data.userId == request.auth.uid
+                    && resource.data.status == "CONFIRMED"
+                    && resource.data.get("reviewed", false) == false
+                    && request.resource.data.reviewed == true
+                    && request.resource.data.diff(resource.data).affectedKeys()
+                         .hasOnly(["reviewed"])
+                    && existsAfter(/databases/$(database)/documents/reviews/$(bookingId));
+
+      allow delete: if false;
+
+      // Phone numbers of the customer and of the owner. The document id is the user id.
+      match /contacts/{contactId} {
+        // The other person can read the number only once the booking is accepted.
+        allow read: if isActive()
+                    && (contactId == request.auth.uid
+                        || (booking().status == "CONFIRMED"
+                            && (booking().userId == request.auth.uid
+                                || booking().ownerId == request.auth.uid)));
+
+        // Each person writes only their own number.
+        allow create, update: if isActive()
+                              && contactId == request.auth.uid
+                              && (bookingAfter().userId == request.auth.uid
+                                  || bookingAfter().ownerId == request.auth.uid)
+                              && request.resource.data.keys().hasOnly(["phone"])
+                              && request.resource.data.phone is string
+                              && request.resource.data.phone.size() <= 30;
+
+        allow delete: if false;
+
+        function booking() {
+          return get(/databases/$(database)/documents/bookings/$(bookingId)).data;
+        }
+
+        // The booking may be created in the same operation.
+        function bookingAfter() {
+          return getAfter(/databases/$(database)/documents/bookings/$(bookingId)).data;
+        }
+      }
+    }
+
+    // ---------- Booked hours ----------
+
+    // An existing slot can never be overwritten (no "update"), so two bookings
+    // cannot hold the same hour of the same field.
+    match /bookingSlots/{slot} {
+      // Contains no customer information.
+      allow read: if isActive();
+
+      allow create: if isActive() && validSlot(request.resource.data);
+
+      // Only when the customer or the owner cancels the booking.
+      allow delete: if isActive()
+                    && (getAfter(/databases/$(database)/documents/bookings/$(resource.data.bookingId))
+                          .data.userId == request.auth.uid
+                        || getAfter(/databases/$(database)/documents/bookings/$(resource.data.bookingId))
+                             .data.ownerId == request.auth.uid)
+                    && getAfter(/databases/$(database)/documents/bookings/$(resource.data.bookingId))
+                         .data.status == "CANCELLED";
+
+      function validSlot(data) {
+        let booking = getAfter(/databases/$(database)/documents/bookings/$(data.bookingId)).data;
+        return data.keys().hasOnly(["bookingId", "fieldId", "bookingDate", "hour"])
+            && booking.ownerId == request.auth.uid
+            && booking.status == "CONFIRMED"
+            && data.fieldId == booking.fieldId
+            && data.bookingDate == booking.bookingDate
+            && data.hour is int
+            && data.hour >= booking.startHour
+            && data.hour < booking.startHour + booking.durationHours
+            && slot == data.fieldId + "_" + data.bookingDate + "_" + string(data.hour);
+      }
+    }
+
+    // ---------- Reviews ----------
+
+    // The document id is the id of the booking: one review per booking.
+    match /reviews/{reviewId} {
+      allow read: if isActive();
+
+      allow create: if isActive() && validReview();
+
+      // Nobody can change a review. An admin can remove an offensive one.
+      allow delete: if isAdmin();
+
+      function validReview() {
+        let data = request.resource.data;
+        let booking = get(/databases/$(database)/documents/bookings/$(reviewId)).data;
+        return data.keys().hasOnly(["fieldId", "fieldName", "ownerId", "customerName",
+                                    "rating", "comment", "createdAt"])
+            && booking.userId == request.auth.uid
+            && booking.status == "CONFIRMED"
+            && booking.get("reviewed", false) == false
+            && hasEnded(booking)
+            && data.fieldId == booking.fieldId
+            && data.fieldName == booking.fieldName
+            && data.ownerId == booking.ownerId
+            && data.customerName == booking.customerName.split(" ")[0]
+            && data.rating is int && data.rating >= 1 && data.rating <= 5
+            && data.comment is string && data.comment.size() <= 500
+            && data.createdAt == request.time
+            && getAfter(/databases/$(database)/documents/bookings/$(reviewId))
+                 .data.reviewed == true
+            && getAfter(/databases/$(database)/documents/fields/$(data.fieldId))
+                 .data.lastReviewId == reviewId;
+      }
+    }
+
+    // Everything else is denied.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

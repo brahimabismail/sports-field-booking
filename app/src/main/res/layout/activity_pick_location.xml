@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/background_main"
+    android:orientation="vertical">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/background_elevated"
+        android:paddingHorizontal="18dp"
+        android:paddingTop="18dp"
+        android:text="Field Location"
+        android:textColor="@color/text_primary"
+        android:textSize="20sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/background_elevated"
+        android:paddingHorizontal="18dp"
+        android:paddingTop="4dp"
+        android:paddingBottom="14dp"
+        android:text="Zoom in, then tap the exact place of your field."
+        android:textColor="@color/text_secondary"
+        android:textSize="13sp" />
+
+    <org.osmdroid.views.MapView
+        android:id="@+id/mapPickLocation"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+
+    <!-- Required by the OpenStreetMap license -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="end"
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="4dp"
+        android:text="© OpenStreetMap contributors"
+        android:textColor="@color/text_secondary"
+        android:textSize="11sp" />
+
+    <Button
+        android:id="@+id/btnSaveLocation"
+        android:layout_width="match_parent"
+        android:layout_height="58dp"
+        android:layout_margin="18dp"
+        android:backgroundTint="@color/button_primary"
+        android:text="SAVE LOCATION"
+        android:textColor="@color/background_main"
+        android:textStyle="bold" />
+
+</LinearLayout>

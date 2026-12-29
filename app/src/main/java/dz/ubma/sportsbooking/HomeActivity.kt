@@ -16,13 +16,17 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
+import dz.ubma.sportsbooking.data.model.Field
+import dz.ubma.sportsbooking.data.model.UserRole
+import dz.ubma.sportsbooking.data.model.isVisible
+import dz.ubma.sportsbooking.data.repository.UserRepository
 
 class HomeActivity : ProtectedActivity() {
 
     private val TAG = "HOME_FLOW"
 
     // How many fields are shown on Home (the rest is under "See All")
-    private val homeFieldsLimit = 3L
+    private val homeFieldsLimit = 3
 
     private lateinit var db: FirebaseFirestore
     private lateinit var adapter: HomeFieldAdapter
@@ -30,6 +34,7 @@ class HomeActivity : ProtectedActivity() {
     private lateinit var drawerLayout: DrawerLayout
 
     private var fieldsListener: ListenerRegistration? = null
+    private var notificationBell: NotificationBell? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -50,9 +55,8 @@ class HomeActivity : ProtectedActivity() {
         tvHomeFieldsEmpty = findViewById(R.id.tvHomeFieldsEmpty)
 
         // Fields list
-        adapter = HomeFieldAdapter {
-            // Next phase: open the details / booking screen of this field
-            openFields()
+        adapter = HomeFieldAdapter { field ->
+            startActivity(FieldDetailsActivity.newIntent(this, field))
         }
         rvHomeFields.layoutManager = LinearLayoutManager(this)
         rvHomeFields.adapter = adapter
@@ -76,13 +80,14 @@ class HomeActivity : ProtectedActivity() {
 
         setupDrawer()
 
-        // Header notifications button (screen not built yet)
-        findViewById<View>(R.id.btnNotifications).setOnClickListener { comingSoon("Notifications") }
+        // Header notifications button, with the number of new notifications
+        FirebaseAuth.getInstance().currentUser?.uid?.let { userId ->
+            notificationBell = NotificationBell(this, userId, UserRole.USER)
+        }
 
-        // Bottom navigation (Home is the current screen) - unchanged behavior
-        findViewById<View>(R.id.navBookings).setOnClickListener { comingSoon("Bookings") }
-        findViewById<View>(R.id.navProfile).setOnClickListener { comingSoon("Profile") }
-        findViewById<View>(R.id.navSettings).setOnClickListener { comingSoon("Settings") }
+        // Bottom navigation (Home is the current screen)
+        findViewById<View>(R.id.navBookings).setOnClickListener { openMyBookings() }
+        findViewById<View>(R.id.navProfile).setOnClickListener { openProfile() }
 
         // Back button: close the drawer first, otherwise normal behavior
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -108,9 +113,8 @@ class HomeActivity : ProtectedActivity() {
 
         drawerItem(R.id.drawerHome) { /* already on Home: just close the drawer */ }
         drawerItem(R.id.drawerFields) { openFields() }
-        drawerItem(R.id.drawerBookings) { comingSoon("Bookings") }
-        drawerItem(R.id.drawerProfile) { comingSoon("Profile") }
-        drawerItem(R.id.drawerSettings) { comingSoon("Settings") }
+        drawerItem(R.id.drawerBookings) { openMyBookings() }
+        drawerItem(R.id.drawerProfile) { openProfile() }
 
         // Logout: reuses the single logout flow of ProtectedActivity
         drawerItem(R.id.drawerLogout) { confirmLogout() }
@@ -127,17 +131,21 @@ class HomeActivity : ProtectedActivity() {
         super.onStart()
         if (::adapter.isInitialized) {
             startListeningFields()
+            showUserName()
         }
+        notificationBell?.startListening()
     }
 
     override fun onStop() {
         stopListeningFields()
+        notificationBell?.stopListening()
         super.onStop()
     }
 
     // Called by ProtectedActivity right before signing out
     override fun onBeforeLogout() {
         stopListeningFields()
+        notificationBell?.stopListening()
     }
 
     // Loads the first fields from Firestore, and updates them automatically
@@ -147,7 +155,6 @@ class HomeActivity : ProtectedActivity() {
 
         fieldsListener = db.collection("fields")
             .orderBy("name")
-            .limit(homeFieldsLimit)
             .addSnapshotListener { snapshot, error ->
 
                 if (error != null) {
@@ -158,7 +165,9 @@ class HomeActivity : ProtectedActivity() {
                     return@addSnapshotListener
                 }
 
-                val fields = snapshot?.toObjects(Field::class.java) ?: emptyList()
+                val fields = snapshot?.toObjects(Field::class.java).orEmpty()
+                    .filter { it.isVisible() }
+                    .take(homeFieldsLimit)
                 adapter.submitList(fields)
 
                 if (fields.isEmpty()) {
@@ -183,8 +192,23 @@ class HomeActivity : ProtectedActivity() {
         startActivity(intent)
     }
 
-    private fun comingSoon(feature: String) {
-        showMessage("$feature is coming soon")
+    // Loaded each time Home is shown, so a changed name appears immediately
+    private fun showUserName() {
+        val userId = FirebaseAuth.getInstance().currentUser?.uid ?: return
+
+        UserRepository(db).getFullName(userId) { name, _ ->
+            if (!name.isNullOrBlank()) {
+                findViewById<TextView>(R.id.tvUserName).text = "Welcome, $name"
+            }
+        }
+    }
+
+    private fun openProfile() {
+        startActivity(Intent(this, ProfileActivity::class.java))
+    }
+
+    private fun openMyBookings() {
+        startActivity(Intent(this, MyBookingsActivity::class.java))
     }
 
     private fun showMessage(message: String) {
